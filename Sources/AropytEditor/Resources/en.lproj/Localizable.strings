@@ -259,3 +259,11 @@
 "external.later" = "Later";
 "external.missing" = "The file was removed or cannot be read. Your content is kept as an unsaved document; use Save As to choose a location.";
 "external.save_blocked" = "The file changed on disk. Resolve the conflict before saving.";
+"recent.files" = "Recent Files";
+"recent.directories" = "Recent Directories";
+"recent.empty" = "No Recent Items";
+"recent.clear" = "Clear History";
+"quick.title" = "Quick Open…";
+"quick.placeholder" = "Search Markdown filenames or paths…";
+"quick.indexing" = "Indexing files…";
+"quick.count" = "%d results (up to 200) · Return to open · Esc to cancel";

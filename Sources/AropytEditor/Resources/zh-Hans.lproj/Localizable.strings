@@ -259,3 +259,11 @@
 "external.later" = "稍后处理";
 "external.missing" = "文件已被移除或无法读取。当前内容已保留为未保存文档，请使用“另存为”选择保存位置。";
 "external.save_blocked" = "文件已被外部修改，请处理冲突后再保存。";
+"recent.files" = "最近打开的文件";
+"recent.directories" = "最近打开的目录";
+"recent.empty" = "暂无最近记录";
+"recent.clear" = "清空记录";
+"quick.title" = "快速打开…";
+"quick.placeholder" = "搜索 Markdown 文件名或路径…";
+"quick.indexing" = "正在索引文件…";
+"quick.count" = "%d 个结果（最多显示 200 个）· 回车打开 · Esc 取消";

@@ -3,6 +3,7 @@ import AppKit
 enum ShortcutAction: String, CaseIterable {
     case newDocument
     case openDocument
+    case quickOpen
     case save
     case exportPDF
     case exportHTML
@@ -15,6 +16,7 @@ enum ShortcutAction: String, CaseIterable {
     static let displayOrder: [ShortcutAction] = [
         .newDocument,
         .openDocument,
+        .quickOpen,
         .save,
         .exportPDF,
         .exportHTML,
@@ -29,6 +31,7 @@ enum ShortcutAction: String, CaseIterable {
         switch self {
         case .newDocument: return L10n.tr("shortcut.action.new_document", "New Document")
         case .openDocument: return L10n.tr("shortcut.action.open_document", "Open Document")
+        case .quickOpen: return L10n.tr("quick.title", "Quick Open…")
         case .save: return L10n.tr("shortcut.action.save", "Save")
         case .exportPDF: return L10n.tr("export.pdf", "Export as PDF…")
         case .exportHTML: return L10n.tr("export.html", "Export as HTML…")
@@ -46,6 +49,8 @@ enum ShortcutAction: String, CaseIterable {
             return KeyboardShortcut(keyEquivalent: "n", modifiers: .command)
         case .openDocument:
             return KeyboardShortcut(keyEquivalent: "o", modifiers: .command)
+        case .quickOpen:
+            return KeyboardShortcut(keyEquivalent: "p", modifiers: .command)
         case .save:
             return KeyboardShortcut(keyEquivalent: "s", modifiers: .command)
         case .exportPDF:
@@ -168,6 +173,10 @@ final class ShortcutManager {
             }
         }
         // Preserve existing custom bindings when introducing the PDF default.
+        if stored[ShortcutAction.quickOpen.rawValue] == nil,
+           shortcuts.contains(where: { $0.key != .quickOpen && $0.value == ShortcutAction.quickOpen.defaultShortcut }) {
+            shortcuts[.quickOpen] = KeyboardShortcut(keyEquivalent: "", modifiers: [])
+        }
         if stored[ShortcutAction.exportPDF.rawValue] == nil,
            shortcuts.contains(where: { $0.key != .exportPDF && $0.value == ShortcutAction.exportPDF.defaultShortcut }) {
             shortcuts[.exportPDF] = KeyboardShortcut(keyEquivalent: "", modifiers: [])

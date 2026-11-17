@@ -33,6 +33,7 @@ final class AppDocumentController: NSDocumentController {
             ($0 as? MarkdownDocument)?.workspaceRootURL == rootURL
         }) {
             existing.showWindows()
+            if NSApp.isRunning { RecentItems.shared.record(rootURL, kind: .directories) }
             existing.windowControllers.first?.window?.makeKeyAndOrderFront(nil)
             return
         }
@@ -51,6 +52,7 @@ final class AppDocumentController: NSDocumentController {
                 throw CocoaError(.fileReadUnknown)
             }
             try windowController.openDirectory(at: rootURL)
+            if NSApp.isRunning { RecentItems.shared.record(rootURL, kind: .directories) }
             document.showWindows()
             closeEmptyUntitled(except: document)
         } catch {
@@ -95,6 +97,7 @@ final class AppDocumentController: NSDocumentController {
                                completionHandler: @escaping (NSDocument?, Bool, Error?) -> Void) {
         super.openDocument(withContentsOf: url, display: displayDocument) { [weak self] doc, alreadyOpen, error in
             if let doc = doc, error == nil {
+                if NSApp.isRunning { RecentItems.shared.record(url, kind: .files) }
                 self?.closeEmptyUntitled(except: doc)
             }
             completionHandler(doc, alreadyOpen, error)

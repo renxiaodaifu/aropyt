@@ -78,6 +78,7 @@ final class MarkdownDocument: NSDocument {
                 L10n.tr("external.save_blocked", "The file changed on disk. Resolve the conflict before saving.")])
         }
         try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
+        if NSApp?.isRunning == true { RecentItems.shared.record(url, kind: .files) }
         diskBaseline = try Data(contentsOf: url)
         hasExternalConflict = false
     }
@@ -181,6 +182,7 @@ final class MarkdownDocument: NSDocument {
         let url = url.standardizedFileURL
         let data = try Data(contentsOf: url)
         let decodedText = try Self.decode(data)
+        if NSApp?.isRunning == true { RecentItems.shared.record(url, kind: .files) }
 
         diskBaseline = data
         hasExternalConflict = false

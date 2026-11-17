@@ -3,6 +3,8 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var configurableMenuItems: [ShortcutAction: NSMenuItem] = [:]
+    private let recentFilesMenu = RecentItemsMenu(.files)
+    private let recentDirectoriesMenu = RecentItemsMenu(.directories)
     private var isPreparingApplicationTermination = false
     private lazy var applicationLaunchCoordinator = ApplicationLaunchCoordinator(
         preferences: .shared,
@@ -139,6 +141,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         openDirectoryItem.target = NSDocumentController.shared
         fileMenu.addItem(openDirectoryItem)
+        for (title, delegate) in [(L10n.tr("recent.files", "Recent Files"), recentFilesMenu),
+                                  (L10n.tr("recent.directories", "Recent Directories"), recentDirectoriesMenu)] {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let submenu = NSMenu(title: title); submenu.delegate = delegate
+            item.submenu = submenu; fileMenu.addItem(item)
+        }
+        let quickOpen = NSMenuItem(title: L10n.tr("quick.title", "Quick Open…"), action: #selector(EditorWindowController.quickOpen(_:)), keyEquivalent: "")
+        fileMenu.addItem(quickOpen); configurableMenuItems[.quickOpen] = quickOpen
         fileMenu.addItem(.separator())
         for (action, item) in DocumentExportMenu.items() {
             fileMenu.addItem(item)

@@ -5,10 +5,11 @@ import AppKit
 /// 关键陷阱：用 `init(window:)` 传入预建窗口时，AppKit 不会触发 `windowDidLoad`。
 /// 因此所有初始化逻辑放在 `setup(document:)` 里，由 `MarkdownDocument.makeWindowControllers`
 /// 在 `addWindowController` 之后显式调用。
-final class EditorWindowController: NSWindowController, NSWindowDelegate {
+final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
 
     private var mainVC: MainViewController?
     private var outlineSplit: NSSplitViewController?
+    private var quickOpenController: QuickOpenController?
     private(set) var workspaceContainer: WorkspaceContainerViewController?
     private(set) var sidebarTitlebarAccessory: NSTitlebarAccessoryViewController?
     private var sidebarTitlebarButton: NSButton?
@@ -232,6 +233,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     // MARK: - Toolbar
+
+    @objc func quickOpen(_ sender: Any?) {
+        guard let root = workspaceRootURL, let window, window.attachedSheet == nil else { return }
+        let controller = QuickOpenController(root: root)
+        quickOpenController = controller
+        controller.present(on: window) { [weak self] url in
+            self?.quickOpenController = nil
+            if let url { self?.openWorkspaceFile(at: url) }
+        }
+    }
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(quickOpen(_:)) { return workspaceRootURL != nil && !workspaceTransitionRunning }
+        return true
+    }
 
     @objc func toggleDocumentOutline(_ sender: Any?) {
         if let workspaceContainer { workspaceContainer.showOutline(); return }
