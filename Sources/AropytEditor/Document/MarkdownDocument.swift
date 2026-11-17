@@ -8,6 +8,79 @@ final class MarkdownDocument: NSDocument {
 
     var applicationLaunchPreferences = ApplicationLaunchPreferences.shared
     var workspaceRootURL: URL?
+    var onExternalChange: (() -> Void)?
+    private var diskBaseline: Data?
+    private(set) var hasExternalConflict = false
+    private lazy var fileMonitor: FileChangeMonitor = {
+        let monitor = FileChangeMonitor()
+        monitor.onChange = { [weak self] moved in
+            guard let self else { return }
+            if let moved { self.fileURL = moved }
+            self.checkExternalChange()
+        }
+        return monitor
+    }()
+
+    override var fileURL: URL? {
+        didSet { fileMonitor.watch(fileURL) }
+    }
+
+    /// Return false when a disk change still requires a decision. Called before
+    /// every write as well as by the file watcher, closing the debounce race.
+    @discardableResult func checkExternalChange() -> Bool {
+        guard let fileURL, let baseline = diskBaseline else { return !hasExternalConflict }
+        let latest = try? Data(contentsOf: fileURL)
+        if latest == baseline { hasExternalConflict = false; return true }
+        if latest == Data(text.utf8) { diskBaseline = latest; hasExternalConflict = false; return true }
+        hasExternalConflict = true
+        onExternalChange?()
+        return false
+    }
+
+    func diskText() throws -> String {
+        guard let fileURL else { throw ReloadFromDiskError.noFileURL }
+        return try Self.decode(Data(contentsOf: fileURL))
+    }
+
+    func acceptDiskVersion() throws {
+        guard let fileURL else { throw ReloadFromDiskError.noFileURL }
+        let bytes = try Data(contentsOf: fileURL)
+        let decoded = try Self.decode(bytes)
+        diskBaseline = bytes; hasExternalConflict = false
+        text = decoded
+        undoManager?.removeAllActions()
+        updateChangeCount(.changeCleared)
+        AutoSaveManager.shared.markSaved(self)
+    }
+
+    func keepCurrentVersion() {
+        diskBaseline = fileURL.flatMap { try? Data(contentsOf: $0) }
+        hasExternalConflict = false
+        if diskBaseline == nil { fileURL = nil }
+        updateChangeCount(.changeDone)
+    }
+
+    override func presentedItemDidChange() {
+        DispatchQueue.main.async { [weak self] in self?.checkExternalChange() }
+    }
+
+    override func accommodatePresentedItemDeletion(completionHandler: @escaping (Error?) -> Void) {
+        DispatchQueue.main.async { [weak self] in
+            self?.hasExternalConflict = true
+            self?.onExternalChange?()
+            completionHandler(nil)
+        }
+    }
+
+    override func writeSafely(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType) throws {
+        if url == fileURL, !checkExternalChange() {
+            throw NSError(domain: "Aropyt.ExternalChange", code: 1, userInfo: [NSLocalizedDescriptionKey:
+                L10n.tr("external.save_blocked", "The file changed on disk. Resolve the conflict before saving.")])
+        }
+        try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
+        diskBaseline = try Data(contentsOf: url)
+        hasExternalConflict = false
+    }
 
     enum ReloadFromDiskError: LocalizedError {
         case noFileURL
@@ -51,6 +124,7 @@ final class MarkdownDocument: NSDocument {
     override class var autosavesInPlace: Bool { false }
 
     override func close() {
+        fileMonitor.stop()
         applicationLaunchPreferences.lastClosedFileURL = fileURL
         super.close()
     }
@@ -78,6 +152,8 @@ final class MarkdownDocument: NSDocument {
 
     override func read(from data: Data, ofType typeName: String) throws {
         self.text = try Self.decode(data)
+        diskBaseline = data
+        hasExternalConflict = false
     }
 
     override func data(ofType typeName: String) throws -> Data {
@@ -106,6 +182,8 @@ final class MarkdownDocument: NSDocument {
         let data = try Data(contentsOf: url)
         let decodedText = try Self.decode(data)
 
+        diskBaseline = data
+        hasExternalConflict = false
         text = decodedText
         fileType = Self.readableTypes[0]
         fileURL = url
@@ -134,6 +212,8 @@ final class MarkdownDocument: NSDocument {
         guard currentComponents.count >= deletedComponents.count,
               Array(currentComponents.prefix(deletedComponents.count)) == deletedComponents else { return }
         text = ""
+        diskBaseline = nil
+        hasExternalConflict = false
         self.fileURL = nil
         undoManager?.removeAllActions()
         updateChangeCount(.changeCleared)

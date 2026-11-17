@@ -250,3 +250,12 @@
 "table.center" = "Align Center";
 "table.right" = "Align Right";
 "table.deleteTable" = "Delete Table";
+"external.title" = "File Changed Outside the Editor";
+"external.current" = "Current Edits";
+"external.disk" = "Disk Version";
+"external.conflict" = "Compare the changed region and choose which version to keep. Saving is paused until you decide.";
+"external.keep" = "Keep Current Edits";
+"external.load" = "Load Disk Version";
+"external.later" = "Later";
+"external.missing" = "The file was removed or cannot be read. Your content is kept as an unsaved document; use Save As to choose a location.";
+"external.save_blocked" = "The file changed on disk. Resolve the conflict before saving.";

@@ -250,3 +250,12 @@
 "table.center" = "当前列居中";
 "table.right" = "当前列右对齐";
 "table.deleteTable" = "删除表格";
+"external.title" = "文件已被外部修改";
+"external.current" = "当前编辑";
+"external.disk" = "磁盘版本";
+"external.conflict" = "对比高亮的变更区域并选择要保留的版本。作出选择前将暂停保存。";
+"external.keep" = "保留当前内容";
+"external.load" = "载入磁盘版本";
+"external.later" = "稍后处理";
+"external.missing" = "文件已被移除或无法读取。当前内容已保留为未保存文档，请使用“另存为”选择保存位置。";
+"external.save_blocked" = "文件已被外部修改，请处理冲突后再保存。";

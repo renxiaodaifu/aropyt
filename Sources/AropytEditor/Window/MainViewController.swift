@@ -48,6 +48,7 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     private var isSwitchingMode = false
     private var isReloadingDocument = false
     private var isExporting = false
+    private var externalChangePresented = false
     private var exportTask: Task<Void, Never>?
 
     var onBusyStateChanged: ((Bool) -> Void)?
@@ -123,6 +124,9 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
         findBar.onReplaceAll = { [weak self] in self?.performReplaceAll() }
         findBar.onClose = { [weak self] in self?.hideFind() }
         embedPreview()
+        document?.onExternalChange = { [weak self] in
+            DispatchQueue.main.async { self?.handleExternalChange() }
+        }
         if let document {
             AutoSaveManager.shared.register(document: document) { [weak self] completion in
                 guard let self else {
@@ -587,6 +591,69 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
 
     // MARK: - Reload / save / close coordination
 
+    private func handleExternalChange() {
+        guard !externalChangePresented, let document, document.hasExternalConflict, let window = view.window else { return }
+        guard window.attachedSheet == nil, !isPreparingForDiskWrite, !isSwitchingMode else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.handleExternalChange() }
+            return
+        }
+        externalChangePresented = true
+        let dirty = document.isDocumentEdited || hasUnflushedPreviewEdits
+        if !dirty, (try? document.diskText()) != nil {
+            restoreAfterExternalReload()
+            externalChangePresented = false
+            return
+        }
+        prepareExportSnapshot { [weak self] snapshot in
+            guard let self else { return }
+            guard let snapshot else { self.externalChangePresented = false; return }
+            let alert = NSAlert()
+            let disk = try? document.diskText()
+            alert.messageText = L10n.tr("external.title", "File Changed Outside the Editor")
+            if let disk {
+                alert.informativeText = L10n.tr("external.conflict", "Compare the changed region and choose which version to keep. Saving is paused until you decide.")
+                alert.accessoryView = ExternalChangeView.comparison(current: snapshot, disk: disk)
+                alert.addButton(withTitle: L10n.tr("external.keep", "Keep Current Edits"))
+                alert.addButton(withTitle: L10n.tr("external.load", "Load Disk Version"))
+                alert.addButton(withTitle: L10n.tr("external.later", "Later"))
+                alert.beginSheetModal(for: window) { [weak self] response in
+                    guard let self else { return }
+                    self.externalChangePresented = false
+                    if response == .alertFirstButtonReturn {
+                        if (try? document.diskText()) == disk { document.keepCurrentVersion() }
+                        else { self.handleExternalChange() }
+                    }
+                    else if response == .alertSecondButtonReturn { self.restoreAfterExternalReload(allowDiscardEdits: true) }
+                }
+            } else {
+                alert.informativeText = L10n.tr("external.missing", "The file was removed or cannot be read. Your content is kept as an unsaved document; use Save As to choose a location.")
+                document.fileURL = nil
+                document.keepCurrentVersion()
+                alert.beginSheetModal(for: window) { [weak self] _ in self?.externalChangePresented = false }
+            }
+        }
+    }
+
+    private func restoreAfterExternalReload(allowDiscardEdits: Bool = false) {
+        let restore: (Int?) -> Void = { [weak self] offset in
+            guard let self, let document = self.document else { return }
+            if !allowDiscardEdits, document.isDocumentEdited || self.hasUnflushedPreviewEdits {
+                self.handleExternalChange()
+                return
+            }
+            do {
+                try document.acceptDiskVersion()
+                self.reloadFromDocument(forcePreviewReload: true)
+                if let offset {
+                    if self.mode == .source { self.sourceVC.scrollToSourceOffset(offset) }
+                    else { self.previewVC?.scrollToSourceOffset(offset) }
+                }
+            } catch { self.presentReloadError(error) }
+        }
+        if mode == .source { restore(sourceVC.viewportSourceOffset()) }
+        else { previewVC?.viewportSourceOffset(completion: restore) }
+    }
+
     @IBAction func reloadDocument(_ sender: Any?) {
         guard !isPreparingForDiskWrite, !isSwitchingMode, let document else { return }
         guard !hasUnflushedPreviewEdits, !document.isDocumentEdited else {
@@ -606,6 +673,7 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     }
 
     @IBAction func saveDocument(_ sender: Any?) {
+        guard document?.checkExternalChange() != false else { return }
         guard !isPreparingForDiskWrite else { return }
         prepareForDiskWrite { [weak self] succeeded in
             guard succeeded, let self, let document = self.document else { return }
@@ -720,6 +788,7 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     }
 
     private func performAutoSave(completion: @escaping (Bool) -> Void) {
+        guard document?.checkExternalChange() != false else { completion(false); return }
         prepareForDiskWrite { [weak self] succeeded in
             guard succeeded, let document = self?.document else {
                 completion(false)
