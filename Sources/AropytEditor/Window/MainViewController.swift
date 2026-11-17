@@ -296,6 +296,7 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     private func embedPreview() {
         if previewVC == nil {
             let pvc = PreviewViewController()
+            pvc.onInsertTableRequested = { [weak self] in self?.insertTable(nil) }
             pvc.onMarkdownEdited = { [weak self] newText in
                 guard let self, let doc = self.document else { return }
                 // 用户在预览模式直接编辑 → 同步到 document
@@ -344,6 +345,23 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
             return
         }
         pvc.applyFormat(command)
+    }
+
+    @objc func insertTable(_ sender: Any?) {
+        EditorInputPanel.show(window: view.window, title: L10n.tr("table.insert", "Insert Table…"), fields: [
+            (L10n.tr("table.rows", "Body rows"), "3"), (L10n.tr("table.columns", "Columns"), "3")
+        ]) { [weak self] values in
+            guard let self, let values else { return }
+            guard let rows = Int(values[0]), (1...100).contains(rows),
+                  let columns = Int(values[1]), (1...30).contains(columns) else {
+                let alert = NSAlert(); alert.messageText = L10n.tr("table.dimensions", "Enter 1–100 rows and 1–30 columns.")
+                if let window = self.view.window { alert.beginSheetModal(for: window) }
+                return
+            }
+            if self.mode == .source {
+                self.sourceVC.insertEditorText(TabularText.markdown(Array(repeating: Array(repeating: "", count: columns), count: rows + 1)))
+            } else { self.previewVC?.tableCommand("insert", arguments: ["rows": rows, "columns": columns]) }
+        }
     }
 
     @IBAction func applyBold(_ sender: Any?) {

@@ -34,8 +34,10 @@ enum DocumentExportMenu {
 }
 
 final class ExportMenuWebView: WKWebView {
+    var customizeMenu: ((NSMenu) -> Void)?
     override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
         super.willOpenMenu(menu, with: event)
+        customizeMenu?(menu)
         DocumentExportMenu.append(to: menu)
         MenuLocalization.localize(menu)
     }

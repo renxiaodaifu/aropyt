@@ -333,6 +333,7 @@ public enum MarkdownRenderer {
             <script src="auto-render.min.js"></script>
             <script src="turndown.js"></script>
             <script src="turndown-plugin-gfm.js"></script>
+            <script src="editing-tools.js"></script>
         </head>
         <body>
             <div id="preview-status" role="status" aria-live="polite" hidden>
@@ -1446,6 +1447,17 @@ public enum MarkdownRenderer {
                         if (window.turndownPluginGfm) {
                             turndownService.use(window.turndownPluginGfm.gfm);
                         }
+                        turndownService.addRule('aropytTableBreak', {
+                            filter: function(node) { return node.nodeName === 'BR' && !!node.closest('td,th'); },
+                            replacement: function() { return '<br>'; }
+                        });
+                        turndownService.addRule('aropytTableCell', {
+                            filter: ['th', 'td'],
+                            replacement: function(text, node) {
+                                text = text.trim().replace(/\\n+/g, '<br>').replace(/\\\\?\\|/g, '\\\\|');
+                                return (node.cellIndex === 0 ? '| ' : ' ') + text + ' |';
+                            }
+                        });
                         turndownService.addRule('aropytLocalImage', {
                             filter: function(node) {
                                 return node.nodeName === 'IMG'

@@ -227,6 +227,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let formatMenuItem = NSMenuItem()
         mainMenu.addItem(formatMenuItem)
         let formatMenu = NSMenu(title: L10n.tr("menu.format", "Format"))
+        formatMenu.addItem(withTitle: L10n.tr("table.insert", "Insert Table…"), action: #selector(MainViewController.insertTable(_:)), keyEquivalent: "")
+        formatMenu.addItem(.separator())
         let boldItem = NSMenuItem(title: L10n.tr("menu.format.bold", "Bold"),
                                   action: #selector(MainViewController.applyBold(_:)),
                                   keyEquivalent: "")

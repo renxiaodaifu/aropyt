@@ -606,6 +606,11 @@ private final class ImagePasteTextView: NSTextView {
 
     override func paste(_ sender: Any?) {
         guard onPasteImage?() != true else { return }
+        if let html = NSPasteboard.general.string(forType: .html), html.range(of: "<table", options: .caseInsensitive) != nil,
+           let text = NSPasteboard.general.string(forType: .string), let grid = TabularText.parse(text) {
+            insertText(TabularText.markdown(grid), replacementRange: selectedRange())
+            return
+        }
         super.paste(sender)
     }
 }

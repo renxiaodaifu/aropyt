@@ -73,6 +73,8 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
     var onMermaidExportRequested: ((String, String) -> Void)?
     var onRenderReady: (() -> Void)?
     var onPasteImageRequested: (() -> Void)?
+    var onInsertTableRequested: (() -> Void)?
+    private var contextHasTable = false
 
     var acceptsImagePaste: Bool {
         isReady && !isFlushing
@@ -83,7 +85,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         let userContent = WKUserContentController()
         for name in ["markdownChanged", "openLink", "previewReady", "previewDirty",
-                     "previewFlushResult", "previewState", "exportMermaid", "pasteImage"] {
+                     "previewFlushResult", "previewState", "exportMermaid", "pasteImage", "editingContext", "pasteTable"] {
             userContent.add(WeakScriptMessageHandler(delegate: self), name: name)
         }
         config.userContentController = userContent
@@ -104,6 +106,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         )
         wv.autoresizingMask = [.width, .height]
         wv.navigationDelegate = self
+        wv.customizeMenu = { [weak self] menu in self?.appendTableMenu(to: menu) }
         if isExportRendering { wv.appearance = NSAppearance(named: .aqua) }
         wv.setValue(false, forKey: "drawsBackground") // 让系统背景透出
         self.webView = wv
@@ -137,7 +140,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         NotificationCenter.default.removeObserver(self)
         if let webView {
             for name in ["markdownChanged", "openLink", "previewReady", "previewDirty",
-                         "previewFlushResult", "previewState", "exportMermaid", "pasteImage"] {
+                         "previewFlushResult", "previewState", "exportMermaid", "pasteImage", "editingContext", "pasteTable"] {
                 webView.configuration.userContentController.removeScriptMessageHandler(forName: name)
             }
         }
@@ -280,6 +283,50 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
             }
             completion(text)
         }
+    }
+
+    func tableCommand(_ action: String, arguments: [String: Any] = [:]) {
+        guard acceptsImagePaste else { return }
+        webView?.callAsyncJavaScript("return window.aropytTableCommand(action, args);",
+            arguments: ["action": action, "args": arguments], in: nil, in: .page) { [weak self] result in
+                if case .success(let value) = result, value as? Bool == true { return }
+                guard let self, let window = self.view.window else { return }
+                let alert = NSAlert()
+                alert.messageText = L10n.tr("table.edit_failed", "Select a cell in a simple table and try again.")
+                alert.beginSheetModal(for: window, completionHandler: nil)
+            }
+    }
+
+    private func appendTableMenu(to menu: NSMenu) {
+        if let old = menu.items.first(where: { $0.identifier?.rawValue == "editor-table" }) {
+            let index = menu.index(of: old)
+            menu.removeItem(old)
+            if index > 0, menu.items[index - 1].isSeparatorItem { menu.removeItem(at: index - 1) }
+        }
+        let parent = NSMenuItem(title: L10n.tr("table.title", "Table"), action: nil, keyEquivalent: "")
+        parent.identifier = NSUserInterfaceItemIdentifier("editor-table")
+        parent.image = NSImage(systemSymbolName: "tablecells", accessibilityDescription: nil)
+        let submenu = NSMenu()
+        let insert = NSMenuItem(title: L10n.tr("table.insert", "Insert Table…"), action: #selector(requestInsertTable(_:)), keyEquivalent: "")
+        insert.target = self; insert.isEnabled = acceptsImagePaste
+        submenu.addItem(insert)
+        submenu.autoenablesItems = false
+        if contextHasTable {
+            submenu.addItem(.separator())
+            for (action, fallback) in [("rowBefore", "Insert Row Above"), ("rowAfter", "Insert Row Below"),
+                ("deleteRow", "Delete Row"), ("columnBefore", "Insert Column Left"), ("columnAfter", "Insert Column Right"),
+                ("deleteColumn", "Delete Column"), ("left", "Align Left"), ("center", "Align Center"), ("right", "Align Right"), ("deleteTable", "Delete Table")] {
+                let item = NSMenuItem(title: L10n.tr("table." + action, fallback), action: #selector(performTableMenuAction(_:)), keyEquivalent: "")
+                item.target = self; item.representedObject = action; item.isEnabled = acceptsImagePaste
+                submenu.addItem(item)
+            }
+        }
+        parent.submenu = submenu
+        menu.addItem(.separator()); menu.addItem(parent)
+    }
+    @objc private func requestInsertTable(_ sender: Any?) { onInsertTableRequested?() }
+    @objc private func performTableMenuAction(_ sender: NSMenuItem) {
+        if let action = sender.representedObject as? String { tableCommand(action) }
     }
 
     func navigateToHeading(_ index: Int) {
@@ -753,6 +800,15 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
         switch message.name {
+        case "editingContext":
+            contextHasTable = (message.body as? [String: Any])?["table"] as? Bool ?? false
+        case "pasteTable":
+            guard acceptsImagePaste, let body = message.body as? [String: Any],
+                  let text = body["text"] as? String, let grid = TabularText.parse(text) else { return }
+            if body["inTable"] as? Bool == true { tableCommand("paste", arguments: ["grid": grid]) }
+            else {
+                webView?.callAsyncJavaScript("return window.aropytInsertGrid(grid);", arguments: ["grid": grid], in: nil, in: .page, completionHandler: nil)
+            }
         case "markdownChanged":
             guard let md = message.body as? String else { return }
             lastSentMarkdown = md
