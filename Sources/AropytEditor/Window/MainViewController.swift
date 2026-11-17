@@ -33,6 +33,8 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     private var preparationCompletions: [(Bool) -> Void] = []
     private var isSwitchingMode = false
     private var isReloadingDocument = false
+    private var isExporting = false
+    private var exportTask: Task<Void, Never>?
 
     var onBusyStateChanged: ((Bool) -> Void)?
 
@@ -575,6 +577,67 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
         prepareForDiskWrite(completion: completion)
     }
 
+    @objc func exportPDF(_ sender: Any?) { beginExport(.pdf) }
+    @objc func exportHTML(_ sender: Any?) { beginExport(.html) }
+
+    private func beginExport(_ format: DocumentExportFormat) {
+        guard !isExporting, !isPreparingForDiskWrite, let document, let window = view.window else { return }
+        isExporting = true
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [format.contentType]
+        panel.canCreateDirectories = true
+        let suggested = format.suggestedURL(for: document.fileURL, title: document.displayName)
+        panel.directoryURL = suggested.deletingLastPathComponent()
+        panel.nameFieldStringValue = suggested.lastPathComponent
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self else { return }
+            guard response == .OK, let destination = panel.url else { self.isExporting = false; return }
+            self.prepareExportSnapshot { [weak self] snapshot in
+                guard let self else { return }
+                guard let snapshot else { self.isExporting = false; return }
+                let progress = NSAlert()
+                progress.messageText = L10n.tr("export.progress", "Exporting document…")
+                progress.addButton(withTitle: L10n.tr("export.cancel", "Cancel"))
+                let spinner = NSProgressIndicator(frame: NSRect(x: 0, y: 0, width: 240, height: 16))
+                spinner.style = .bar
+                spinner.isIndeterminate = true
+                spinner.startAnimation(nil)
+                progress.accessoryView = spinner
+                progress.beginSheetModal(for: window) { [weak self] response in
+                    if response == .alertFirstButtonReturn { self?.exportTask?.cancel() }
+                }
+                self.exportTask = Task { @MainActor in
+                    var exportError: Error?
+                    do {
+                        try await DocumentExporter().write(
+                            markdown: snapshot, documentURL: document.fileURL, title: document.displayName,
+                            format: format, to: destination
+                        )
+                    } catch { exportError = error }
+                    window.endSheet(progress.window, returnCode: .stop)
+                    progress.window.orderOut(nil)
+                    self.isExporting = false
+                    self.exportTask = nil
+                    if let error = exportError, !(error is CancellationError) {
+                        let alert = NSAlert()
+                        alert.messageText = L10n.tr("export.failed", "Could Not Export Document")
+                        alert.informativeText = error.localizedDescription
+                        alert.beginSheetModal(for: window, completionHandler: nil)
+                    }
+                }
+            }
+        }
+    }
+
+    func prepareExportSnapshot(completion: @escaping (String?) -> Void) {
+        if mode == .source, let document {
+            document.synchronizeTextFromEditingView(sourceVC.currentText)
+        }
+        prepareForDiskWrite { [weak self] succeeded in
+            completion(succeeded ? self?.document?.text : nil)
+        }
+    }
+
     private func prepareForDiskWrite(completion: @escaping (Bool) -> Void) {
         guard mode == .preview, let previewVC, previewVC.isDirty else {
             completion(true)
@@ -646,6 +709,9 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     // MARK: - Validation
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(exportPDF(_:)) || menuItem.action == #selector(exportHTML(_:)) {
+            return document != nil && !isExporting && !isPreparingForDiskWrite && !isSwitchingMode
+        }
         if menuItem.action == #selector(toggleMode(_:)) {
             menuItem.title = (mode == .source)
                 ? L10n.tr("menu.view.switch_to_preview", "Switch to Preview")

@@ -214,3 +214,12 @@
 "workspace.error.invalid_name" = "请输入不含路径分隔符的有效名称。";
 "workspace.error.already_exists" = "已存在同名项目。";
 "workspace.error.unsupported_file" = "此处只能创建或重命名 Markdown（.md）文件。";
+"export.menu" = "导出";
+"export.pdf" = "导出为 PDF…";
+"export.html" = "导出为 HTML…";
+"export.progress" = "正在导出文档…";
+"export.cancel" = "取消";
+"export.failed" = "无法导出文档";
+"export.timeout" = "文档渲染超时，请重试。";
+"export.pdf_failed" = "无法生成 PDF。";
+"shortcut.unassigned" = "未设置";

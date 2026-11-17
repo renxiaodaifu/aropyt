@@ -214,3 +214,12 @@
 "workspace.error.invalid_name" = "Enter a valid name without path separators.";
 "workspace.error.already_exists" = "An item with that name already exists.";
 "workspace.error.unsupported_file" = "Only Markdown (.md) files can be created or renamed here.";
+"export.menu" = "Export";
+"export.pdf" = "Export as PDF…";
+"export.html" = "Export as HTML…";
+"export.progress" = "Exporting document…";
+"export.cancel" = "Cancel";
+"export.failed" = "Could Not Export Document";
+"export.timeout" = "The document took too long to render. Please try again.";
+"export.pdf_failed" = "Could not generate PDF.";
+"shortcut.unassigned" = "Not Set";

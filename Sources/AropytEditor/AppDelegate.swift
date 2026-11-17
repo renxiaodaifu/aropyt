@@ -140,6 +140,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openDirectoryItem.target = NSDocumentController.shared
         fileMenu.addItem(openDirectoryItem)
         fileMenu.addItem(.separator())
+        for (action, item) in DocumentExportMenu.items() {
+            fileMenu.addItem(item)
+            configurableMenuItems[action] = item
+        }
+        fileMenu.addItem(.separator())
         let closeItem = NSMenuItem(title: L10n.tr("menu.file.close", "Close"),
                                    action: #selector(NSWindow.performClose(_:)),
                                    keyEquivalent: "")

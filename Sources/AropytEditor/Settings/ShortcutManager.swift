@@ -4,6 +4,8 @@ enum ShortcutAction: String, CaseIterable {
     case newDocument
     case openDocument
     case save
+    case exportPDF
+    case exportHTML
     case close
     case toggleMode
     case bold
@@ -14,6 +16,8 @@ enum ShortcutAction: String, CaseIterable {
         .newDocument,
         .openDocument,
         .save,
+        .exportPDF,
+        .exportHTML,
         .close,
         .toggleMode,
         .bold,
@@ -26,6 +30,8 @@ enum ShortcutAction: String, CaseIterable {
         case .newDocument: return L10n.tr("shortcut.action.new_document", "New Document")
         case .openDocument: return L10n.tr("shortcut.action.open_document", "Open Document")
         case .save: return L10n.tr("shortcut.action.save", "Save")
+        case .exportPDF: return L10n.tr("export.pdf", "Export as PDF…")
+        case .exportHTML: return L10n.tr("export.html", "Export as HTML…")
         case .close: return L10n.tr("shortcut.action.close", "Close Window")
         case .toggleMode: return L10n.tr("shortcut.action.toggle_mode", "Toggle Source/Preview")
         case .bold: return L10n.tr("shortcut.action.bold", "Bold")
@@ -42,6 +48,10 @@ enum ShortcutAction: String, CaseIterable {
             return KeyboardShortcut(keyEquivalent: "o", modifiers: .command)
         case .save:
             return KeyboardShortcut(keyEquivalent: "s", modifiers: .command)
+        case .exportPDF:
+            return KeyboardShortcut(keyEquivalent: "e", modifiers: .command)
+        case .exportHTML:
+            return KeyboardShortcut(keyEquivalent: "", modifiers: [])
         case .close:
             return KeyboardShortcut(keyEquivalent: "w", modifiers: .command)
         case .toggleMode:
@@ -76,6 +86,7 @@ struct KeyboardShortcut: Codable, Hashable {
 
 enum ShortcutFormatter {
     static func format(key: String, modifiers: NSEvent.ModifierFlags) -> String {
+        guard !key.isEmpty else { return L10n.tr("shortcut.unassigned", "Not Set") }
         var parts: [String] = []
         if modifiers.contains(.control) { parts.append(L10n.tr("shortcut.key.ctrl", "Ctrl")) }
         if modifiers.contains(.option) { parts.append(L10n.tr("shortcut.key.option", "Option")) }
@@ -97,7 +108,7 @@ final class ShortcutManager {
     private let userDefaults: UserDefaults
     private var shortcutsByAction: [ShortcutAction: KeyboardShortcut]
 
-    private init(userDefaults: UserDefaults = .standard) {
+    init(userDefaults: UserDefaults = .standard) {
         self.userDefaults = userDefaults
         self.shortcutsByAction = Self.loadShortcuts(from: userDefaults)
     }
@@ -114,6 +125,7 @@ final class ShortcutManager {
 
     func conflictDescription(for shortcut: KeyboardShortcut,
                              excluding action: ShortcutAction? = nil) -> String? {
+        guard !shortcut.keyEquivalent.isEmpty else { return nil }
         for candidate in ShortcutAction.displayOrder where candidate != action {
             if self.shortcut(for: candidate) == shortcut {
                 return candidate.label
@@ -154,6 +166,11 @@ final class ShortcutManager {
                     shortcuts[action] = normalized
                 }
             }
+        }
+        // Preserve existing custom bindings when introducing the PDF default.
+        if stored[ShortcutAction.exportPDF.rawValue] == nil,
+           shortcuts.contains(where: { $0.key != .exportPDF && $0.value == ShortcutAction.exportPDF.defaultShortcut }) {
+            shortcuts[.exportPDF] = KeyboardShortcut(keyEquivalent: "", modifiers: [])
         }
         return shortcuts
     }

@@ -46,6 +46,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
     }
 
     private var webView: WKWebView?
+    var isExportRendering = false
     private var pendingMarkdown: String?
     private var pendingDocumentURL: URL?
     private var documentSchemeHandler: PreviewDocumentSchemeHandler?
@@ -97,28 +98,32 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         )
         self.documentSchemeHandler = documentSchemeHandler
 
-        let wv = WKWebView(
+        let wv = ExportMenuWebView(
             frame: NSRect(x: 0, y: 0, width: 1100, height: 720),
             configuration: config
         )
         wv.autoresizingMask = [.width, .height]
         wv.navigationDelegate = self
+        if isExportRendering { wv.appearance = NSAppearance(named: .aqua) }
         wv.setValue(false, forKey: "drawsBackground") // 让系统背景透出
         self.webView = wv
         self.view = wv
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(autoSavePreferencesDidChange(_:)),
-            name: AutoSavePreferences.didChangeNotification,
-            object: AutoSavePreferences.shared
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(syntaxPreferencesDidChange(_:)),
-            name: SyntaxPreferences.didChangeNotification,
-            object: SyntaxPreferences.shared
-        )
+        // Export snapshots keep their original preferences for the whole job.
+        if !isExportRendering {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(autoSavePreferencesDidChange(_:)),
+                name: AutoSavePreferences.didChangeNotification,
+                object: AutoSavePreferences.shared
+            )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(syntaxPreferencesDidChange(_:)),
+                name: SyntaxPreferences.didChangeNotification,
+                object: SyntaxPreferences.shared
+            )
+        }
 
         if let pending = pendingMarkdown {
             let documentURL = pendingDocumentURL
@@ -182,6 +187,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         let isLongDocument = LongDocumentPolicy.isLongDocument(markdown)
         let configuration = PreviewRenderConfiguration(
             isLongDocument: isLongDocument,
+            isExporting: isExportRendering,
             generation: generation,
             progressText: L10n.tr("preview.render.progress", "Rendering preview… %d of %d blocks"),
             completeText: L10n.tr("preview.render.complete", "Preview complete"),

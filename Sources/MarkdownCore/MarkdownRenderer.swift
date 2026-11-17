@@ -2,6 +2,7 @@ import Foundation
 
 public struct PreviewRenderConfiguration: Sendable {
     public var isLongDocument: Bool
+    public var isExporting: Bool
     public var generation: Int
     public var progressText: String
     public var completeText: String
@@ -20,6 +21,7 @@ public struct PreviewRenderConfiguration: Sendable {
     public var mermaidPanText: String
 
     public init(isLongDocument: Bool,
+                isExporting: Bool = false,
                 generation: Int = 1,
                 progressText: String = "Rendering preview… %d of %d blocks",
                 completeText: String = "Preview complete",
@@ -37,6 +39,7 @@ public struct PreviewRenderConfiguration: Sendable {
                 mermaidExportText: String = "Export SVG",
                 mermaidPanText: String = "Drag to pan the diagram") {
         self.isLongDocument = isLongDocument
+        self.isExporting = isExporting
         self.generation = generation
         self.progressText = progressText
         self.completeText = completeText
@@ -365,6 +368,8 @@ public enum MarkdownRenderer {
                     var imageBaseURL = \(imageBaseURL);
                     var renderCancelled = false;
                     var renderComplete = false;
+                    var isExporting = \(configuration.isExporting ? "true" : "false");
+                    var exportMermaidJobs = [];
                     var protectedMathSegments = [];
 
                     window.__aropytRenderGeneration = renderGeneration;
@@ -1063,6 +1068,20 @@ public enum MarkdownRenderer {
 
                     function renderVisibleMermaid(diagrams) {
                         if (!isCurrentRender() || diagrams.length === 0) return;
+                        if (isExporting) {
+                            // Export every diagram, including those outside the viewport.
+                            // Serialize batches because Mermaid shares renderer state.
+                            var previous = exportMermaidJobs[exportMermaidJobs.length - 1] || Promise.resolve();
+                            var job = previous.then(ensureMermaidLoaded).then(function() {
+                                mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'default'});
+                                return mermaid.run({nodes: diagrams.map(function(diagram) {
+                                    return diagram._aropytMermaidState.renderTarget;
+                                })});
+                            });
+                            job.catch(function() {}); // Report failures through the export command.
+                            exportMermaidJobs.push(job);
+                            return;
+                        }
                         ensureMermaidLoaded().then(function() {
                             if (isCurrentRender()) renderMermaid(diagrams);
                         }).catch(function(error) {
@@ -1070,7 +1089,19 @@ public enum MarkdownRenderer {
                         });
                     }
 
-                    if ('IntersectionObserver' in window) {
+                    window.aropytPrepareExport = async function() {
+                        if (!renderComplete) throw new Error('Document is still rendering');
+                        await Promise.all(exportMermaidJobs);
+                        content.querySelectorAll('.aropyt-mermaid').forEach(function(diagram) {
+                            var svg = diagram.querySelector('svg');
+                            if (!svg) throw new Error('Diagram did not finish rendering');
+                            diagram.replaceChildren(svg);
+                        });
+                        await document.fonts.ready;
+                        return true;
+                    };
+
+                    if (!isExporting && 'IntersectionObserver' in window) {
                         mermaidObserver = new IntersectionObserver(function(entries) {
                             var visible = [];
                             entries.forEach(function(entry) {

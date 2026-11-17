@@ -597,6 +597,12 @@ final class SourceViewController: NSViewController, NSTextViewDelegate {
 private final class ImagePasteTextView: NSTextView {
     var onPasteImage: (() -> Bool)?
 
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        DocumentExportMenu.append(to: menu)
+        return menu
+    }
+
     override func paste(_ sender: Any?) {
         guard onPasteImage?() != true else { return }
         super.paste(sender)

@@ -44,6 +44,7 @@ swift run AropytEditor
 - `Sources/AropytEditor/Window/SourceViewController.swift`：源码模式，使用垂直 ruler 显示逻辑行号，并支持 TextKit 非连续布局、可见区优先和后台分批正则高亮。
 - `Sources/AropytEditor/Window/PreviewViewController.swift`：预览模式，`WKWebView` 渐进渲染、dirty / flush 状态、JS bridge、本地资源 scheme、链接和格式化命令。
 - `Sources/AropytEditor/ImagePaste/`：图片剪贴板解析与粘贴服务。负责识别文件 URL / 位图、按偏好决定原路径或复制目录、安全避免覆盖同名文件、生成并可选 URL 转义 Markdown image。
+- `Sources/AropytEditor/Export/`：HTML/PDF 导出，统一文件菜单和正文右键入口；独立 WebKit 渲染全文、公式和所有 Mermaid，HTML 内嵌本地图片/样式/字体，PDF 通过异步 `NSPrintOperation.runModal` 生成白底 A4 分页。打印视图附着独立隐藏窗口，不使用同步 `run()`，避免 WebKit 页数未就绪时无限打印。
 - `Sources/AropytEditor/Workspace/`：打开目录工作区。`WorkspaceFileSystem` 负责过滤与真实磁盘操作，`WorkspaceTreeModel` 提供懒加载树，`WorkspaceSidebarViewController` 提供文件树和右键菜单，`WorkspaceContainerViewController` 提供左右 split view 与折叠动画。
 - `Sources/AropytEditor/Highlighter/MarkdownHighlighter.swift`：支持范围高亮与段落范围扩展，并给 Markdown 链接设置 `.link` attribute。
 - `Sources/AropytEditor/AutoSave/`：`AutoSavePreferences` 和按文档串行合并请求的 `AutoSaveManager`。
@@ -151,6 +152,7 @@ swift run AropytEditor
 
 已实现：
 
+- HTML / PDF 导出：文件菜单在打开目录与关闭之间独立分组，源码 / 预览正文右键提供导出子菜单；PDF 默认 Cmd+E、HTML 默认未设置，均可自定义。保存面板默认 Markdown 同目录同名，包含未保存编辑；独立渲染避免影响当前视口，失败和取消不覆盖目标文件。
 - NSDocument 打开 / 新建 / 保存 Markdown。
 - 源码模式编辑、行号和语法高亮。
 - 源码模式 Cmd+Click 打开链接。
@@ -189,6 +191,7 @@ swift run AropytEditor
 
 最近一次已知验证：
 
+- 2026-11-17：新增 HTML/PDF 导出后，Xcode toolchain 构建与 9 项导出测试通过，覆盖默认路径/同名文件、快捷键持久化和既有 Cmd+E 冲突、右键分组、离线图片/字体/公式/Mermaid、长文档末尾、未保存编辑、取消及失败保留目标文件、A4 多页 PDF；6 页 PDF 样例已检查。完整 123 项测试中 122 项通过，唯一失败是既有 2 MB / 5 万行预览首批约 1.54 秒超过 1 秒门槛，全文渲染已完成。
 - 2026-08-13：Cmd+F 新增选中文本自动填入，并为源码 / 预览统一显示当前索引 / 文档内总数后，Document find 7 项测试和真实 WebKit 的预览计数跳转、源码 / 预览选区接管 2 项聚焦用例通过。
 - 2026-08-13：修复预览代码块行号把 WebKit 换行边界零宽 Range 矩形误判成视觉折行的问题；截图中的 9 行 shell 代码回归用例与既有长行折行 / 关闭折行真实 WebKit 用例均通过。
 - 2026-08-13：新增 Cmd+V 图片粘贴与 Images 设置后，偏好/UI、原路径不复制、当前/资源目录复制、嵌套资源目录、同名保护、UTF-8 URL 转义、Finder 文件 URL / 原始位图、源码插入和真实 WebKit 预览插入共 23 项聚焦测试通过；Xcode toolchain 构建通过。完整 97 项测试中 96 项通过，唯一失败仍是既有 2 MB / 5 万行 WebKit 完整预览 30 秒超时；普通预览、相对图片、视口同步及本轮图片粘贴用例均通过。
