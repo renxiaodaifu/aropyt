@@ -77,6 +77,18 @@ final class ThemeTabViewController: NSViewController {
         self.languageStack = languageStack
 
         let currentLanguage = L10n.currentLanguage
+        let languageNote = NSTextField(wrappingLabelWithString: L10n.tr(
+            "settings.language.restart", "Restart the app after changing language to update all system menus and dialogs."
+        ))
+        languageNote.font = .systemFont(ofSize: 12)
+        languageNote.textColor = .secondaryLabelColor
+        languageNote.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(languageNote)
+        NSLayoutConstraint.activate([
+            languageNote.topAnchor.constraint(equalTo: languageStack.bottomAnchor, constant: 14),
+            languageNote.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            languageNote.widthAnchor.constraint(lessThanOrEqualTo: root.widthAnchor, constant: -48)
+        ])
         for opt in LanguageOption.allCases {
             let card = makeCard(
                 title: opt.title,

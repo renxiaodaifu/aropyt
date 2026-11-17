@@ -600,6 +600,7 @@ private final class ImagePasteTextView: NSTextView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
         DocumentExportMenu.append(to: menu)
+        MenuLocalization.localize(menu)
         return menu
     }
 

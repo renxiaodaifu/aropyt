@@ -6,6 +6,16 @@ import UniformTypeIdentifiers
 /// 这样 NSDocumentController.shared 才会返回这个子类。
 final class AppDocumentController: NSDocumentController {
 
+    override init() {
+        L10n.configureSystemLanguage()
+        super.init()
+    }
+
+    required init?(coder: NSCoder) {
+        L10n.configureSystemLanguage()
+        super.init(coder: coder)
+    }
+
     @objc func openDirectory(_ sender: Any?) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false

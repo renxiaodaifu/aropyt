@@ -16,6 +16,7 @@ enum DocumentExportMenu {
 
     static func append(to menu: NSMenu) {
         if let existing = menu.items.first(where: { $0.identifier?.rawValue == "document-export" }) {
+            existing.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: nil)
             existing.title = L10n.tr("export.menu", "Export")
             existing.submenu?.removeAllItems()
             items().forEach { existing.submenu?.addItem($0.1) }
@@ -23,6 +24,7 @@ enum DocumentExportMenu {
         }
         let item = NSMenuItem(title: L10n.tr("export.menu", "Export"), action: nil, keyEquivalent: "")
         item.identifier = NSUserInterfaceItemIdentifier("document-export")
+        item.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: nil)
         let submenu = NSMenu(title: item.title)
         items().forEach { submenu.addItem($0.1) }
         item.submenu = submenu
@@ -35,5 +37,6 @@ final class ExportMenuWebView: WKWebView {
     override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
         super.willOpenMenu(menu, with: event)
         DocumentExportMenu.append(to: menu)
+        MenuLocalization.localize(menu)
     }
 }

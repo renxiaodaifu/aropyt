@@ -223,3 +223,11 @@
 "export.timeout" = "文档渲染超时，请重试。";
 "export.pdf_failed" = "无法生成 PDF。";
 "shortcut.unassigned" = "未设置";
+"menu.system.autofill" = "自动填充";
+"menu.system.dictation" = "开始听写…";
+"menu.system.emoji" = "表情与符号";
+"undo.action.typing" = "输入";
+"undo.action.paste" = "粘贴";
+"undo.action.cut" = "剪切";
+"undo.action.delete" = "删除";
+"settings.language.restart" = "切换语言后，请重新启动应用以更新全部系统菜单和对话框。";

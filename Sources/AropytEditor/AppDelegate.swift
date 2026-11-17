@@ -1,6 +1,6 @@
 import AppKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var configurableMenuItems: [ShortcutAction: NSMenuItem] = [:]
     private var isPreparingApplicationTermination = false
@@ -176,6 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let editMenuItem = NSMenuItem()
         mainMenu.addItem(editMenuItem)
         let editMenu = NSMenu(title: L10n.tr("menu.edit", "Edit"))
+        editMenu.delegate = self
         editMenu.addItem(withTitle: L10n.tr("menu.edit.undo", "Undo"),
                          action: Selector(("undo:")), keyEquivalent: "z")
         let redo = NSMenuItem(title: L10n.tr("menu.edit.redo", "Redo"),
@@ -268,6 +269,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettings(_ sender: Any?) {
         SettingsWindowController.shared.showWindow()
+    }
+
+    func menuDidUpdate(_ menu: NSMenu) {
+        MenuLocalization.localize(menu)
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        menu.update()
+        MenuLocalization.localize(menu)
     }
 
     @objc private func paste(_ sender: Any?) {

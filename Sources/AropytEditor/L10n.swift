@@ -43,7 +43,17 @@ enum L10n {
     static func setLanguage(_ language: AppLanguage) {
         guard language != currentLanguage else { return }
         UserDefaults.standard.set(language.rawValue, forKey: languageStorageKey)
+        configureSystemLanguage()
         NotificationCenter.default.post(name: didChangeNotification, object: nil)
+    }
+
+    /// AppKit/WebKit read the application's language preference at launch.
+    static func configureSystemLanguage() {
+        if currentLanguage == .system {
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        } else {
+            UserDefaults.standard.set([currentLanguage.rawValue], forKey: "AppleLanguages")
+        }
     }
 
     static func tr(_ key: String, _ fallback: String, _ args: CVarArg...) -> String {

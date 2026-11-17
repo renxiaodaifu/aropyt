@@ -223,3 +223,11 @@
 "export.timeout" = "The document took too long to render. Please try again.";
 "export.pdf_failed" = "Could not generate PDF.";
 "shortcut.unassigned" = "Not Set";
+"menu.system.autofill" = "AutoFill";
+"menu.system.dictation" = "Start Dictation…";
+"menu.system.emoji" = "Emoji & Symbols";
+"undo.action.typing" = "Typing";
+"undo.action.paste" = "Paste";
+"undo.action.cut" = "Cut";
+"undo.action.delete" = "Delete";
+"settings.language.restart" = "Restart the app after changing language to update all system menus and dialogs.";
