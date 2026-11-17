@@ -267,3 +267,14 @@
 "quick.placeholder" = "搜索 Markdown 文件名或路径…";
 "quick.indexing" = "正在索引文件…";
 "quick.count" = "%d 个结果（最多显示 200 个）· 回车打开 · Esc 取消";
+"image.edit.title" = "图片";
+"image.edit.width" = "设置显示宽度（像素）…";
+"image.edit.reset" = "恢复原始尺寸";
+"image.edit.alt" = "修改替代文本…";
+"image.edit.replace" = "更换图片…";
+"image.edit.open" = "打开原图";
+"image.edit.reveal" = "在访达中显示";
+"image.edit.copy" = "复制图片路径";
+"image.edit.delete" = "删除图片引用";
+"image.edit.failed" = "请选中图片后重试，宽度须为 1–10000 像素。";
+"image.edit.resize_handle" = "拖动调整图片显示尺寸";

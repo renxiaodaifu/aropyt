@@ -301,6 +301,13 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
         if previewVC == nil {
             let pvc = PreviewViewController()
             pvc.onInsertTableRequested = { [weak self] in self?.insertTable(nil) }
+            pvc.onReplaceImageRequested = { [weak self, weak pvc] url in
+                guard let self else { return }
+                do {
+                    let insertion = try self.imagePasteService.makeInsertion(for: .file(url), documentURL: self.document?.fileURL)
+                    pvc?.replaceImage(markdownSource: insertion.markdownURL, localFileURL: insertion.imageURL)
+                } catch { self.presentImagePasteError(error) }
+            }
             pvc.onMarkdownEdited = { [weak self] newText in
                 guard let self, let doc = self.document else { return }
                 // 用户在预览模式直接编辑 → 同步到 document

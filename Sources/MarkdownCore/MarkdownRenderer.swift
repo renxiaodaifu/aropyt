@@ -1460,18 +1460,28 @@ public enum MarkdownRenderer {
                         });
                         turndownService.addRule('aropytLocalImage', {
                             filter: function(node) {
-                                return node.nodeName === 'IMG'
-                                    && node.hasAttribute('data-aropyt-image-source');
+                                return node.nodeName === 'IMG';
                             },
                             replacement: function(_, node) {
                                 function clean(attribute) {
                                     return attribute ? attribute.replace(/(\\n+\\s*)+/g, '\\n') : '';
                                 }
                                 var alt = clean(node.getAttribute('alt'));
-                                var source = node.getAttribute('data-aropyt-image-source') || '';
+                                var source = node.getAttribute('data-aropyt-image-source') || node.getAttribute('src') || '';
                                 var title = clean(node.getAttribute('title'));
-                                var titlePart = title ? ' "' + title + '"' : '';
-                                return source ? '![' + alt + '](' + source + titlePart + ')' : '';
+                                if (node.hasAttribute('width') || node.hasAttribute('height')) {
+                                    var sized = document.createElement('img');
+                                    sized.setAttribute('src', source); sized.setAttribute('alt', alt);
+                                    if (title) sized.setAttribute('title', title);
+                                    ['width', 'height'].forEach(function(name) {
+                                        if (node.hasAttribute(name)) sized.setAttribute(name, node.getAttribute(name));
+                                    });
+                                    return sized.outerHTML;
+                                }
+                                alt = alt.replace(/\\\\/g, '\\\\\\\\').replace(/([\\[\\]])/g, '\\\\$1');
+                                var destination = /[\\s()]/.test(source) ? '<' + source.replace(/>/g, '%3E') + '>' : source;
+                                var titlePart = title ? ' "' + title.replace(/"/g, '\\\\"') + '"' : '';
+                                return source ? '![' + alt + '](' + destination + titlePart + ')' : '';
                             }
                         });
                         function texFromKatexNode(node) {

@@ -74,7 +74,9 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
     var onRenderReady: (() -> Void)?
     var onPasteImageRequested: (() -> Void)?
     var onInsertTableRequested: (() -> Void)?
+    var onReplaceImageRequested: ((URL) -> Void)?
     private var contextHasTable = false
+    private var contextImage: [String: Any]?
 
     var acceptsImagePaste: Bool {
         isReady && !isFlushing
@@ -106,7 +108,10 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         )
         wv.autoresizingMask = [.width, .height]
         wv.navigationDelegate = self
-        wv.customizeMenu = { [weak self] menu in self?.appendTableMenu(to: menu) }
+        wv.customizeMenu = { [weak self] menu in
+            self?.appendTableMenu(to: menu)
+            self?.appendImageMenu(to: menu)
+        }
         if isExportRendering { wv.appearance = NSAppearance(named: .aqua) }
         wv.setValue(false, forKey: "drawsBackground") // 让系统背景透出
         self.webView = wv
@@ -295,6 +300,75 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
                 alert.messageText = L10n.tr("table.edit_failed", "Select a cell in a simple table and try again.")
                 alert.beginSheetModal(for: window, completionHandler: nil)
             }
+    }
+
+    func replaceImage(markdownSource: String, localFileURL: URL) {
+        guard let resolved = PreviewDocumentSchemeHandler.url(for: localFileURL) else { return }
+        imageCommand("replace", arguments: ["source": markdownSource, "resolved": resolved.absoluteString])
+    }
+
+    func imageCommand(_ action: String, arguments: [String: Any] = [:]) {
+        guard acceptsImagePaste else { return }
+        webView?.callAsyncJavaScript("return window.aropytImageCommand(action, args);",
+            arguments: ["action": action, "args": arguments], in: nil, in: .page) { [weak self] result in
+                if case .success(let value) = result, value as? Bool == true { return }
+                guard let self, let window = self.view.window else { return }
+                let alert = NSAlert(); alert.messageText = L10n.tr("image.edit.failed", "Select an image and try again. Width must be 1–10000 pixels.")
+                alert.beginSheetModal(for: window, completionHandler: nil)
+            }
+    }
+
+    private func appendImageMenu(to menu: NSMenu) {
+        if let old = menu.items.first(where: { $0.identifier?.rawValue == "editor-image" }) {
+            let index = menu.index(of: old); menu.removeItem(old)
+            if index > 0, menu.items[index - 1].isSeparatorItem { menu.removeItem(at: index - 1) }
+        }
+        guard contextImage != nil else { return }
+        let parent = NSMenuItem(title: L10n.tr("image.edit.title", "Image"), action: nil, keyEquivalent: "")
+        parent.identifier = .init("editor-image")
+        parent.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
+        let submenu = NSMenu(); submenu.autoenablesItems = false
+        for (action, fallback) in [("width", "Set Display Width…"), ("reset", "Original Size"), ("alt", "Edit Alternative Text…"),
+                                  ("replace", "Replace Image…"), ("open", "Open Original"), ("reveal", "Show in Finder"),
+                                  ("copy", "Copy Image Path"), ("delete", "Remove Image Reference")] {
+            let item = NSMenuItem(title: L10n.tr("image.edit." + action, fallback), action: #selector(performImageMenuAction(_:)), keyEquivalent: "")
+            item.target = self; item.representedObject = action
+            item.isEnabled = acceptsImagePaste && (action != "reveal" || contextImageURL?.isFileURL == true)
+            if action == "open" { item.isEnabled = contextImageURL.map { ["file", "http", "https"].contains($0.scheme ?? "") } ?? false }
+            submenu.addItem(item)
+        }
+        parent.submenu = submenu; menu.addItem(.separator()); menu.addItem(parent)
+    }
+
+    private var contextImageURL: URL? {
+        guard let string = contextImage?["resolved"] as? String, let url = URL(string: string) else { return nil }
+        return url.scheme == PreviewDocumentSchemeHandler.scheme ? URL(fileURLWithPath: url.path) : url
+    }
+
+    @objc private func performImageMenuAction(_ sender: NSMenuItem) {
+        guard let action = sender.representedObject as? String, let contextImage else { return }
+        switch action {
+        case "width", "alt":
+            let title = action == "width" ? L10n.tr("image.edit.width", "Set Display Width…") : L10n.tr("image.edit.alt", "Edit Alternative Text…")
+            let value = contextImage[action] as? String ?? ""
+            EditorInputPanel.show(window: view.window, title: title, fields: [(title, value)]) { [weak self] values in
+                guard let value = values?.first else { return }
+                self?.imageCommand(action, arguments: [action: value])
+            }
+        case "replace":
+            let panel = NSOpenPanel(); panel.allowedContentTypes = [.image]
+            panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
+            guard let window = view.window else { return }
+            panel.beginSheetModal(for: window) { [weak self] response in
+                if response == .OK, let url = panel.url { self?.onReplaceImageRequested?(url) }
+            }
+        case "open": if let url = contextImageURL { NSWorkspace.shared.open(url) }
+        case "reveal": if let url = contextImageURL, url.isFileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        case "copy":
+            let path = contextImageURL?.isFileURL == true ? contextImageURL!.path : contextImage["source"] as? String ?? ""
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(path, forType: .string)
+        default: imageCommand(action)
+        }
     }
 
     private func appendTableMenu(to menu: NSMenu) {
@@ -802,6 +876,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         switch message.name {
         case "editingContext":
             contextHasTable = (message.body as? [String: Any])?["table"] as? Bool ?? false
+            contextImage = (message.body as? [String: Any])?["image"] as? [String: Any]
         case "pasteTable":
             guard acceptsImagePaste, let body = message.body as? [String: Any],
                   let text = body["text"] as? String, let grid = TabularText.parse(text) else { return }
@@ -836,6 +911,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
                 return
             }
             isReady = true
+            webView?.evaluateJavaScript("window.aropytImageResizeLabel = \(Self.javaScriptStringLiteral(L10n.tr("image.edit.resize_handle", "Drag to resize image")))")
             renderState = .ready
             applyPendingViewportSourceOffsetIfPossible()
             onRenderReady?()

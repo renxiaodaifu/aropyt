@@ -267,3 +267,14 @@
 "quick.placeholder" = "Search Markdown filenames or paths…";
 "quick.indexing" = "Indexing files…";
 "quick.count" = "%d results (up to 200) · Return to open · Esc to cancel";
+"image.edit.title" = "Image";
+"image.edit.width" = "Set Display Width…";
+"image.edit.reset" = "Original Size";
+"image.edit.alt" = "Edit Alternative Text…";
+"image.edit.replace" = "Replace Image…";
+"image.edit.open" = "Open Original";
+"image.edit.reveal" = "Show in Finder";
+"image.edit.copy" = "Copy Image Path";
+"image.edit.delete" = "Remove Image Reference";
+"image.edit.failed" = "Select an image and try again. Width must be 1–10000 pixels.";
+"image.edit.resize_handle" = "Drag to resize image";

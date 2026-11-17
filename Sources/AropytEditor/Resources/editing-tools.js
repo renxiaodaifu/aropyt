@@ -2,6 +2,9 @@
    insertHTML so WebKit owns undo, selection and the existing input/flush path. */
 (() => {
     let cell = null;
+    let image = null;
+    let imageHandle = null;
+    let imageSequence = 0;
     let savedRange = null;
     const content = () => document.getElementById('content');
     const selection = () => window.getSelection();
@@ -11,7 +14,12 @@
     });
     function context(target) {
         cell = target.closest?.('td,th') || null;
-        window.webkit?.messageHandlers.editingContext?.postMessage({table: !!cell});
+        image = target.closest?.('img') || null;
+        window.webkit?.messageHandlers.editingContext?.postMessage({table: !!cell, image: image ? {
+            source: image.getAttribute('data-aropyt-image-source') || image.getAttribute('src') || '',
+            resolved: image.src, alt: image.alt, width: image.getAttribute('width') || String(Math.round(image.getBoundingClientRect().width))
+        } : null});
+        updateImageHandle();
     }
     document.addEventListener('contextmenu', event => context(event.target));
     document.addEventListener('mousedown', event => { if (event.button === 2) context(event.target); });
@@ -89,6 +97,81 @@
         const rows = grid.map(row => row.map(value => { const td = blank(); td.textContent = value; td.innerHTML = td.innerHTML.replace(/\n/g, '<br>'); return td; }));
         return replace(null, normalizedTable(rows).outerHTML + '<p><br></p>');
     };
+    window.aropytImageCommand = (action, args = {}) => {
+        if (!image?.isConnected || content()?.contentEditable !== 'true') return false;
+        const clone = image.cloneNode(true);
+        if (action === 'alt') clone.alt = String(args.alt || '');
+        if (action === 'width') {
+            const width = Math.round(Number(args.width));
+            if (!(width >= 1 && width <= 10000)) return false;
+            clone.setAttribute('width', width); clone.removeAttribute('height');
+            clone.style.removeProperty('width'); clone.style.removeProperty('height');
+        }
+        if (action === 'reset') {
+            clone.removeAttribute('width'); clone.removeAttribute('height');
+            clone.style.removeProperty('width'); clone.style.removeProperty('height');
+        }
+        if (action === 'replace') {
+            clone.src = args.resolved;
+            clone.setAttribute('data-aropyt-image-source', args.source);
+        }
+        const id = String(++imageSequence);
+        clone.dataset.aropytImageEditId = id;
+        const succeeded = replace(image, action === 'delete' ? '' : clone.outerHTML);
+        image = content().querySelector('img[data-aropyt-image-edit-id="' + id + '"]');
+        image?.removeAttribute('data-aropyt-image-edit-id');
+        updateImageHandle();
+        return succeeded;
+    };
+    function updateImageHandle() {
+        if (!image?.isConnected || content()?.contentEditable !== 'true') {
+            if (imageHandle) imageHandle.hidden = true;
+            return;
+        }
+        if (!imageHandle) {
+            imageHandle = document.createElement('button');
+            imageHandle.id = 'aropyt-image-resize-handle';
+            imageHandle.textContent = '↘';
+            imageHandle.style.cssText = 'position:fixed;z-index:9999;width:22px;height:22px;padding:0;border:1px solid white;border-radius:4px;background:#1677ff;color:white;cursor:nwse-resize;touch-action:none';
+            document.body.append(imageHandle);
+            let drag = null;
+            imageHandle.addEventListener('pointerdown', event => {
+                if (!image) return;
+                event.preventDefault();
+                drag = {target: image, x:event.clientX, width:image.getBoundingClientRect().width,
+                    style:image.getAttribute('style'), nextWidth:image.getBoundingClientRect().width};
+                imageHandle.setPointerCapture(event.pointerId);
+            });
+            imageHandle.addEventListener('pointermove', event => {
+                if (!drag || !drag.target.isConnected) return;
+                drag.nextWidth = Math.round(Math.max(16, Math.min(10000, drag.width + event.clientX - drag.x)));
+                drag.target.style.width = drag.nextWidth + 'px'; drag.target.style.height = 'auto';
+                updateImageHandle();
+            });
+            const finish = (event, cancelled) => {
+                if (!drag) return;
+                const state = drag; drag = null; image = state.target;
+                if (state.style === null) image.removeAttribute('style'); else image.setAttribute('style', state.style);
+                if (!cancelled && state.nextWidth !== state.width) window.aropytImageCommand('width', {width:state.nextWidth});
+                updateImageHandle();
+            };
+            imageHandle.addEventListener('pointerup', event => finish(event, false));
+            imageHandle.addEventListener('pointercancel', event => finish(event, true));
+            imageHandle.addEventListener('lostpointercapture', event => finish(event, true));
+        }
+        imageHandle.title = window.aropytImageResizeLabel || 'Resize image';
+        imageHandle.setAttribute('aria-label', imageHandle.title);
+        const rect = image.getBoundingClientRect();
+        imageHandle.style.left = Math.max(0, rect.right - 18) + 'px';
+        imageHandle.style.top = Math.max(0, rect.bottom - 18) + 'px';
+        imageHandle.hidden = rect.bottom < 0 || rect.top > innerHeight;
+    }
+    document.addEventListener('click', event => {
+        if (event.target === imageHandle) return;
+        if (content()?.contains(event.target)) { image = event.target.closest?.('img') || null; updateImageHandle(); }
+    });
+    addEventListener('scroll', updateImageHandle, {passive:true});
+    addEventListener('resize', updateImageHandle);
     document.addEventListener('paste', event => {
         const text = event.clipboardData?.getData('text/plain') || '';
         const html = event.clipboardData?.getData('text/html') || '';
@@ -101,5 +184,6 @@
     }, true);
     document.addEventListener('input', () => {
         content()?.querySelectorAll('[data-aropyt-edit-boundary]').forEach(marker => marker.remove());
+        updateImageHandle();
     }, true);
 })();
