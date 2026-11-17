@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownCore
 
 /// 协调器：在源码 VC 和预览 VC 之间切换。
 final class MainViewController: NSViewController, NSMenuItemValidation {
@@ -18,6 +19,19 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     private var previewVC: PreviewViewController?
     private let contentContainer = NSView()
     private let findBar = FindBarView()
+    lazy var outlineController: DocumentOutlineViewController = {
+        let outline = DocumentOutlineViewController()
+        outline.onRefresh = { [weak self] in self?.refreshOutline() }
+        outline.onNavigate = { [weak self] index, offset in
+            guard let self else { return }
+            if self.mode == .source { self.sourceVC.scrollToSourceOffset(offset) }
+            else { self.previewVC?.navigateToHeading(index) }
+        }
+        return outline
+    }()
+    private var outlineSource = ""
+    private var sourceHeadings: [MarkdownHeading] = []
+    private var outlineRequestRunning = false
     private var findGeneration = 0
 
     /// 当前正在把"来自预览编辑"的更新写回 document。
@@ -55,6 +69,22 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     }
 
     private var container: NSView { contentContainer }
+
+    func refreshOutline() {
+        if mode == .source {
+            let text = sourceVC.currentText
+            if text != outlineSource { outlineSource = text; sourceHeadings = MarkdownOutline.headings(in: text) }
+            let offset = sourceVC.viewportSourceOffset()
+            outlineController.update(sourceHeadings, activeIndex: sourceHeadings.lastIndex { $0.offset <= offset })
+        } else if !outlineRequestRunning {
+            outlineRequestRunning = true
+            previewVC?.readOutline { [weak self] headings, index in
+                guard let self else { return }
+                self.outlineRequestRunning = false
+                if self.mode == .preview { self.outlineController.update(headings, activeIndex: index) }
+            }
+        }
+    }
 
     override func loadView() {
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 1100, height: 720))

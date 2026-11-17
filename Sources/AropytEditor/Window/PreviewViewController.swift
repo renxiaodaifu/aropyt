@@ -282,6 +282,31 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         }
     }
 
+    func navigateToHeading(_ index: Int) {
+        guard isReady else { return }
+        webView?.evaluateJavaScript("document.querySelectorAll('#content h1,#content h2,#content h3,#content h4,#content h5,#content h6')[\(index)]?.scrollIntoView({block:'start'})")
+    }
+
+    func readOutline(completion: @escaping ([MarkdownHeading], Int?) -> Void) {
+        guard isReady, let webView else { completion([], nil); return }
+        webView.evaluateJavaScript("""
+            (() => {
+                const headings = Array.from(document.querySelectorAll('#content h1,#content h2,#content h3,#content h4,#content h5,#content h6'));
+                let active = -1;
+                headings.forEach((h, i) => { if (h.getBoundingClientRect().top <= 40) active = i; });
+                return {headings: headings.map(h => ({title:h.textContent, level:Number(h.tagName.slice(1))})), active};
+            })()
+            """) { result, _ in
+                let state = result as? [String: Any]
+                let headings = (state?["headings"] as? [[String: Any]] ?? []).compactMap { item -> MarkdownHeading? in
+                    guard let title = item["title"] as? String, let level = item["level"] as? Int else { return nil }
+                    return MarkdownHeading(title: title, level: level, offset: 0)
+                }
+                let active = state?["active"] as? Int ?? -1
+                completion(headings, active >= 0 ? active : nil)
+            }
+    }
+
     /// Searches the rendered document text using WebKit's page-find engine.
     /// An initial search resets the page selection so incremental query changes
     /// consistently start from the beginning of the preview. WebKit does not

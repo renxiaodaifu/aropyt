@@ -243,6 +243,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let viewMenuItem = NSMenuItem()
         mainMenu.addItem(viewMenuItem)
         let viewMenu = NSMenu(title: L10n.tr("menu.view", "View"))
+        viewMenu.addItem(withTitle: L10n.tr("outline.toggle", "Document Outline"),
+                         action: #selector(EditorWindowController.toggleDocumentOutline(_:)), keyEquivalent: "")
         let toggleMode = NSMenuItem(title: L10n.tr("menu.view.toggle_source_preview", "Toggle Source / Preview"),
                                     action: #selector(MainViewController.toggleMode(_:)),
                                     keyEquivalent: "")

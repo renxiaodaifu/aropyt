@@ -10,13 +10,21 @@ final class WorkspaceContainerViewController: NSSplitViewController {
     static let sidebarAnimationDuration: TimeInterval = 0.22
 
     private let sidebarItem: NSSplitViewItem
+    private let tabs = NSTabViewController()
 
     init(sidebarViewController: WorkspaceSidebarViewController,
          editorViewController: MainViewController) {
         self.sidebarViewController = sidebarViewController
         self.editorViewController = editorViewController
-        self.sidebarItem = NSSplitViewItem(viewController: sidebarViewController)
+        self.sidebarItem = NSSplitViewItem(viewController: tabs)
         super.init(nibName: nil, bundle: nil)
+
+        tabs.tabStyle = .segmentedControlOnTop
+        let files = NSTabViewItem(viewController: sidebarViewController)
+        files.label = L10n.tr("workspace.sidebar.title", "Files")
+        let outline = NSTabViewItem(viewController: editorViewController.outlineController)
+        outline.label = L10n.tr("outline.title", "Outline")
+        tabs.addTabViewItem(files); tabs.addTabViewItem(outline)
 
         splitView.isVertical = true
         splitView.dividerStyle = .thin
@@ -42,5 +50,11 @@ final class WorkspaceContainerViewController: NSSplitViewController {
             sidebarItem.animator().isCollapsed = !visible
         }
         onSidebarVisibilityChanged?(visible)
+    }
+
+    func showOutline() {
+        if !isSidebarVisible { toggleSidebar() }
+        tabs.selectedTabViewItemIndex = 1
+        editorViewController.refreshOutline()
     }
 }

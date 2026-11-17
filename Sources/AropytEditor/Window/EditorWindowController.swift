@@ -8,6 +8,7 @@ import AppKit
 final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
     private var mainVC: MainViewController?
+    private var outlineSplit: NSSplitViewController?
     private(set) var workspaceContainer: WorkspaceContainerViewController?
     private(set) var sidebarTitlebarAccessory: NSTitlebarAccessoryViewController?
     private var sidebarTitlebarButton: NSButton?
@@ -231,6 +232,27 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     }
 
     // MARK: - Toolbar
+
+    @objc func toggleDocumentOutline(_ sender: Any?) {
+        if let workspaceContainer { workspaceContainer.showOutline(); return }
+        guard let mainVC else { return }
+        if let split = outlineSplit {
+            let item = split.splitViewItems[0]
+            item.animator().isCollapsed.toggle()
+        } else {
+            let split = NSSplitViewController()
+            split.splitView.isVertical = true
+            split.splitView.dividerStyle = .thin
+            contentViewController = nil
+            let sidebar = NSSplitViewItem(viewController: mainVC.outlineController)
+            sidebar.minimumThickness = 180; sidebar.maximumThickness = 360; sidebar.canCollapse = true
+            split.addSplitViewItem(sidebar)
+            split.addSplitViewItem(NSSplitViewItem(viewController: mainVC))
+            contentViewController = split
+            outlineSplit = split
+        }
+        mainVC.refreshOutline()
+    }
 
     private func makeToolbar() -> NSToolbar {
         let toolbar = NSToolbar(identifier: "AropytEditorToolbar")

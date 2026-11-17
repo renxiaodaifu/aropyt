@@ -231,3 +231,5 @@
 "undo.action.cut" = "剪切";
 "undo.action.delete" = "删除";
 "settings.language.restart" = "切换语言后，请重新启动应用以更新全部系统菜单和对话框。";
+"outline.title" = "大纲";
+"outline.toggle" = "文档大纲";

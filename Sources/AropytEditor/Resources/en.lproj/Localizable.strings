@@ -231,3 +231,5 @@
 "undo.action.cut" = "Cut";
 "undo.action.delete" = "Delete";
 "settings.language.restart" = "Restart the app after changing language to update all system menus and dialogs.";
+"outline.title" = "Outline";
+"outline.toggle" = "Document Outline";
