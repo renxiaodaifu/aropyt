@@ -59,6 +59,7 @@ struct PreviewImageEditingTests {
         try await command("delete")
         #expect(!edited.contains("one.png"))
         #expect(edited.contains("before")); #expect(edited.contains("after"))
+        #expect(!edited.contains("\u{200B}"))
         #expect(try Data(contentsOf: root.appendingPathComponent("one.png")) == data)
     }
 

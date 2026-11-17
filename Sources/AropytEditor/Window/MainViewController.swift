@@ -400,6 +400,8 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
 
     @discardableResult
     func pasteImage(from pasteboard: NSPasteboard) -> Bool {
+        if let html = pasteboard.string(forType: .html), html.range(of: "<table", options: .caseInsensitive) != nil,
+           let text = pasteboard.string(forType: .string), TabularText.parse(text) != nil { return false }
         guard let source = ImagePasteboardReader.imageSource(from: pasteboard) else {
             return false
         }

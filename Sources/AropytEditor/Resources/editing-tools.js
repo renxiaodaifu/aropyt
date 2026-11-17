@@ -175,10 +175,12 @@
     document.addEventListener('paste', event => {
         const text = event.clipboardData?.getData('text/plain') || '';
         const html = event.clipboardData?.getData('text/html') || '';
-        const targetCell = selection()?.anchorNode?.parentElement?.closest('td,th');
+        const anchor = selection()?.anchorNode;
+        const targetCell = (anchor?.nodeType === 1 ? anchor : anchor?.parentElement)?.closest('td,th');
         if (text.includes('\t') && (targetCell || /<table[\s>]/i.test(html))) {
             cell = targetCell || null;
             event.preventDefault();
+            event.stopPropagation(); // Excel can also supply a PNG of the cells.
             window.webkit?.messageHandlers.pasteTable?.postMessage({text, inTable: !!cell});
         }
     }, true);

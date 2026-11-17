@@ -78,9 +78,12 @@ final class MarkdownDocument: NSDocument {
                 L10n.tr("external.save_blocked", "The file changed on disk. Resolve the conflict before saving.")])
         }
         try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
-        if NSApp?.isRunning == true { RecentItems.shared.record(url, kind: .files) }
-        diskBaseline = try Data(contentsOf: url)
-        hasExternalConflict = false
+        // Recovery autosaves and Save a Copy do not change the active file's baseline.
+        if saveOperation != .autosaveElsewhereOperation && saveOperation != .saveToOperation {
+            if NSApp?.isRunning == true { RecentItems.shared.record(url, kind: .files) }
+            diskBaseline = try Data(contentsOf: url)
+            hasExternalConflict = false
+        }
     }
 
     enum ReloadFromDiskError: LocalizedError {

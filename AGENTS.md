@@ -43,6 +43,10 @@ swift run AropytEditor
 - `Sources/AropytEditor/Window/FindBarView.swift`：源码 / 预览共用的悬浮查找 / 替换栏，以及全文查找和替换结果模型。
 - `Sources/AropytEditor/Window/SourceViewController.swift`：源码模式，使用垂直 ruler 显示逻辑行号，并支持 TextKit 非连续布局、可见区优先和后台分批正则高亮。
 - `Sources/AropytEditor/Window/PreviewViewController.swift`：预览模式，`WKWebView` 渐进渲染、dirty / flush 状态、JS bridge、本地资源 scheme、链接和格式化命令。
+- `Sources/AropytEditor/Outline/` 与 `Sources/MarkdownCore/MarkdownOutline.swift`：标题层级、UTF-16 源码定位与原生大纲树；预览大纲读取实时 DOM。
+- `Sources/AropytEditor/Document/FileChangeMonitor.swift` / `ExternalChangeView.swift`：文件及父目录监听、重命名检测、磁盘冲突对照面板；保存副本和恢复自动保存不更新原文件基线。
+- `Sources/AropytEditor/Workspace/RecentItems.swift` / `WorkspaceFileIndex.swift` / `QuickOpenController.swift`：最近记录、后台目录索引与快速打开面板。
+- `Sources/AropytEditor/Resources/editing-tools.js`：表格和图片的预览上下文操作、原生撤销边界、图片缩放手柄及 Excel 单元格粘贴；混合剪贴板优先使用表格数据。
 - `Sources/AropytEditor/ImagePaste/`：图片剪贴板解析与粘贴服务。负责识别文件 URL / 位图、按偏好决定原路径或复制目录、安全避免覆盖同名文件、生成并可选 URL 转义 Markdown image。
 - `Sources/AropytEditor/Export/`：HTML/PDF 导出，统一文件菜单和正文右键入口；独立 WebKit 渲染全文、公式和所有 Mermaid，HTML 内嵌本地图片/样式/字体，PDF 通过异步 `NSPrintOperation.runModal` 生成白底 A4 分页。打印视图附着独立隐藏窗口，不使用同步 `run()`，避免 WebKit 页数未就绪时无限打印。
 - `Sources/AropytEditor/Workspace/`：打开目录工作区。`WorkspaceFileSystem` 负责过滤与真实磁盘操作，`WorkspaceTreeModel` 提供懒加载树，`WorkspaceSidebarViewController` 提供文件树和右键菜单，`WorkspaceContainerViewController` 提供左右 split view 与折叠动画。
@@ -196,6 +200,7 @@ swift run AropytEditor
 
 最近一次已知验证：
 
+- 2026-11-18：按阶段完成菜单本地化/图标、大纲、表格编辑、外部文件变更检测、最近/快速打开、图片操作，并补齐混合 Excel 剪贴板优先级、空单元格粘贴、差异面板高度及保存副本基线保护。最终 Xcode toolchain `swift test --disable-sandbox --no-parallel` 143 项全部通过，差异面板原生位图已检查。期间普通文档视口同步曾偶发超时，独立归档的改动前 0.2.2 也复现同样问题，最终全套运行通过。
 - 2026-11-17：新增 HTML/PDF 导出后，Xcode toolchain 构建与 9 项导出测试通过，覆盖默认路径/同名文件、快捷键持久化和既有 Cmd+E 冲突、右键分组、离线图片/字体/公式/Mermaid、长文档末尾、未保存编辑、取消及失败保留目标文件、A4 多页 PDF；6 页 PDF 样例已检查。完整 123 项测试中 122 项通过，唯一失败是既有 2 MB / 5 万行预览首批约 1.54 秒超过 1 秒门槛，全文渲染已完成。
 - 2026-08-13：Cmd+F 新增选中文本自动填入，并为源码 / 预览统一显示当前索引 / 文档内总数后，Document find 7 项测试和真实 WebKit 的预览计数跳转、源码 / 预览选区接管 2 项聚焦用例通过。
 - 2026-08-13：修复预览代码块行号把 WebKit 换行边界零宽 Range 矩形误判成视觉折行的问题；截图中的 9 行 shell 代码回归用例与既有长行折行 / 关闭折行真实 WebKit 用例均通过。

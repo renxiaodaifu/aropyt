@@ -34,6 +34,7 @@ enum ExternalChangeView {
             pane.addArrangedSubview(scroll)
             scroll.widthAnchor.constraint(equalTo: pane.widthAnchor).isActive = true
             stack.addArrangedSubview(pane)
+            pane.heightAnchor.constraint(equalTo: stack.heightAnchor).isActive = true
         }
         return stack
     }
