@@ -2,6 +2,8 @@
 
 macOS 上的本地 Markdown 编辑器，使用 Swift + AppKit 开发，纯 Swift Package Manager 构建（无 Xcode 项目）。
 
+版本历史见 [更新日志](CHANGELOG.md)。
+
 ## 功能
 
 ### 已实现
