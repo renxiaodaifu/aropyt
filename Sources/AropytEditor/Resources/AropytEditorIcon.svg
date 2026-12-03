@@ -1,30 +1,138 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
   <title id="title">AropytEditor icon</title>
-  <desc id="desc">A minimal app icon built around a refined capital A mark.</desc>
+  <desc id="desc">A refined macOS app icon with a sharp-apex dark obsidian editorial A whose right stroke ends in a sculpted fountain pen nib on a clean white squircle.</desc>
   <defs>
-    <linearGradient id="background" x1="160" y1="120" x2="864" y2="904" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#071426"/>
-      <stop offset="0.62" stop-color="#0E6068"/>
-      <stop offset="1" stop-color="#D99A45"/>
-    </linearGradient>
-    <linearGradient id="aMark" x1="326" y1="292" x2="704" y2="746" gradientUnits="userSpaceOnUse">
+    <!-- Pure white paper card with subtle studio falloff -->
+    <linearGradient id="paperBg" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.55" stop-color="#E9FEFA"/>
-      <stop offset="1" stop-color="#F2B762"/>
+      <stop offset="0.74" stop-color="#FDFDFE"/>
+      <stop offset="1" stop-color="#F2F4F8"/>
     </linearGradient>
-    <linearGradient id="crossbar" x1="420" y1="580" x2="612" y2="580" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#F7F3D5"/>
+
+    <!-- Crisp subtle rim on white squircle -->
+    <linearGradient id="cardBorder" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E7EAF0" stop-opacity="0.75"/>
+      <stop offset="0.55" stop-color="#D6DCE6" stop-opacity="0.88"/>
+      <stop offset="1" stop-color="#BCC5D4" stop-opacity="0.96"/>
     </linearGradient>
-    <filter id="markShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="20" stdDeviation="18" flood-color="#03101B" flood-opacity="0.28"/>
-    </filter>
+
+    <!-- Deep sculpted obsidian-slate ink gradient -->
+    <linearGradient id="deepInk" x1="320" y1="215" x2="735" y2="770" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#293548"/>
+      <stop offset="0.32" stop-color="#141B27"/>
+      <stop offset="0.72" stop-color="#090D14"/>
+      <stop offset="1" stop-color="#04060A"/>
+    </linearGradient>
+
+    <!-- Soft studio specular sheen across upper body -->
+    <radialGradient id="inkGlow" cx="485" cy="295" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#667FA3" stop-opacity="0.36"/>
+      <stop offset="0.45" stop-color="#2B374C" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Smooth metallic sheen along the curved right facet of the nib -->
+    <linearGradient id="nibFacet" x1="650" y1="560" x2="715" y2="762" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8FA8CE" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#3E5170" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Crisp straight ink trail fading gently from the nib tip -->
+    <linearGradient id="inkSwash" x1="712" y1="762" x2="444" y2="762" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#111A28" stop-opacity="0.92"/>
+      <stop offset="0.55" stop-color="#243754" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#243754" stop-opacity="0"/>
+    </linearGradient>
   </defs>
 
-  <rect x="64" y="64" width="896" height="896" rx="224" fill="url(#background)"/>
+  <!-- Smooth layered ambient shadow under the white squircle -->
+  <path d="M 512 128 C 702 128, 777 128, 842 170 C 887 200, 906 244, 919 308 C 929 358, 929 428, 929 540 C 929 652, 929 722, 919 772 C 906 836, 887 880, 842 910 C 777 952, 702 952, 512 952 C 322 952, 247 952, 182 910 C 137 880, 118 836, 105 772 C 95 722, 95 652, 95 540 C 95 428, 95 358, 105 308 C 118 244, 137 200, 182 170 C 247 128, 322 128, 512 128 Z" fill="#0B1322" opacity="0.025"/>
+  <path d="M 512 120 C 701 120, 776 120, 840 162 C 885 191, 904 235, 917 299 C 927 349, 927 419, 927 532 C 927 645, 927 715, 917 765 C 904 829, 885 873, 840 902 C 776 944, 701 944, 512 944 C 323 944, 248 944, 184 902 C 139 873, 120 829, 107 765 C 97 715, 97 645, 97 532 C 97 419, 97 349, 107 299 C 120 235, 139 191, 184 162 C 248 120, 323 120, 512 120 Z" fill="#0B1322" opacity="0.035"/>
+  <path d="M 512 112 C 700 112, 775 112, 839 154 C 883 183, 902 227, 915 290 C 925 340, 925 410, 925 524 C 925 638, 925 708, 915 758 C 902 821, 883 865, 839 894 C 775 936, 700 936, 512 936 C 324 936, 249 936, 185 894 C 141 865, 122 821, 109 758 C 99 708, 99 638, 99 524 C 99 410, 99 340, 109 290 C 122 227, 141 183, 185 154 C 249 112, 324 112, 512 112 Z" fill="#0B1322" opacity="0.045"/>
+  <path d="M 512 106 C 700 106, 774 106, 838 148 C 882 177, 901 221, 914 284 C 924 334, 924 404, 924 518 C 924 632, 924 702, 914 752 C 901 815, 882 859, 838 888 C 774 930, 700 930, 512 930 C 324 930, 250 930, 186 888 C 142 859, 123 815, 110 752 C 100 702, 100 632, 100 518 C 100 404, 100 334, 110 284 C 123 221, 142 177, 186 148 C 250 106, 324 106, 512 106 Z" fill="#0B1322" opacity="0.055"/>
 
-  <g filter="url(#markShadow)">
-    <path d="M330 724L504 304c5-13 18-22 32-22s27 9 32 22l174 420" fill="none" stroke="url(#aMark)" stroke-width="82" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M426 580h196" fill="none" stroke="url(#crossbar)" stroke-width="62" stroke-linecap="round"/>
-  </g>
+  <!-- Clean white macOS squircle card -->
+  <path d="M 512 100 C 700 100, 774 100, 838 142 C 882 171, 901 215, 914 278 C 924 328, 924 398, 924 512 C 924 626, 924 696, 914 746 C 901 809, 882 853, 838 882 C 774 924, 700 924, 512 924 C 324 924, 250 924, 186 882 C 142 853, 123 809, 110 746 C 100 696, 100 626, 100 512 C 100 398, 100 328, 110 278 C 123 215, 142 171, 186 142 C 250 100, 324 100, 512 100 Z"
+        fill="url(#paperBg)" stroke="url(#cardBorder)" stroke-width="2.5"/>
+
+  <!--
+    Editorial Serif "A" Body:
+    - Crisp, sharp flat apex (502..530 at y=222)
+    - Graceful curved left hairline stroke flowing into a soft left serif foot
+    - Straight horizontal crossbar (y=560..588)
+    - Curved collar seam transitioning into the fountain-pen nib foot
+  -->
+  <path fill="url(#deepInk)" fill-rule="evenodd" d="
+    M 502 222
+    L 530 222
+    C 574 330, 622 440, 672 548
+    C 644 568, 612 582, 578 588
+    L 392 588
+    C 374 634, 358 672, 344 700
+    C 334 720, 346 730, 376 730
+    C 388 730, 398 732, 398 742
+    C 398 748, 392 752, 380 752
+    L 262 752
+    C 246 752, 238 748, 238 740
+    C 238 732, 246 728, 258 726
+    C 288 722, 304 706, 320 668
+    C 368 552, 428 386, 502 222 Z
+
+    M 484 342
+    C 452 420, 424 494, 402 560
+    L 566 560
+    C 540 488, 512 414, 484 342 Z
+  "/>
+
+  <!-- Soft sculpted studio glow over the A body -->
+  <path fill="url(#inkGlow)" fill-rule="evenodd" d="
+    M 502 222
+    L 530 222
+    C 574 330, 622 440, 672 548
+    C 644 568, 612 582, 578 588
+    L 392 588
+    C 374 634, 358 672, 344 700
+    C 334 720, 346 730, 376 730
+    C 388 730, 398 732, 398 742
+    C 398 748, 392 752, 380 752
+    L 262 752
+    C 246 752, 238 748, 238 740
+    C 238 732, 246 728, 258 726
+    C 288 722, 304 706, 320 668
+    C 368 552, 428 386, 502 222 Z
+
+    M 484 342
+    C 452 420, 424 494, 402 560
+    L 566 560
+    C 540 488, 512 414, 484 342 Z
+  "/>
+
+  <!-- Curved Sculpted Fountain-Pen Nib Foot -->
+  <path fill="url(#deepInk)" d="
+    M 586 604
+    C 620 598, 650 584, 678 564
+    C 694 584, 710 604, 718 628
+    C 726 664, 722 710, 712 760
+    C 666 734, 626 704, 600 670
+    C 590 648, 586 626, 586 604 Z
+  "/>
+
+  <!-- Subtle metallic bevel sheen along the right curved facet of the nib -->
+  <path fill="url(#nibFacet)" d="
+    M 634 588
+    C 650 582, 665 574, 678 564
+    C 694 584, 710 604, 718 628
+    C 726 664, 722 710, 712 760
+    L 658 644
+    L 634 588 Z
+  "/>
+
+  <!-- Crisp nib slit from tip to breather hole -->
+  <path d="M 712 760 Q 684 702, 658 644" fill="none" stroke="url(#paperBg)" stroke-width="7.5" stroke-linecap="round"/>
+  <!-- Circular breather hole -->
+  <circle cx="658" cy="644" r="15" fill="url(#paperBg)"/>
+
+  <!-- Crisp straight ink trail meeting the nib writing point -->
+  <rect x="444" y="757" width="268" height="9" rx="4.5" fill="url(#inkSwash)"/>
 </svg>
