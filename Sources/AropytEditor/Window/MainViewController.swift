@@ -832,9 +832,42 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
         }
     }
 
+    // MARK: - Typography Zoom
+
+    private var activeTypographyMode: EditorTypographyMode {
+        mode == .source ? .source : .preview
+    }
+
+    @objc func increaseFontSize(_ sender: Any?) {
+        TypographyPreferences.shared.adjustFontSize(
+            for: activeTypographyMode,
+            delta: TypographyPreferences.fontSizeStep
+        )
+    }
+
+    @objc func decreaseFontSize(_ sender: Any?) {
+        TypographyPreferences.shared.adjustFontSize(
+            for: activeTypographyMode,
+            delta: -TypographyPreferences.fontSizeStep
+        )
+    }
+
+    @objc func resetFontSize(_ sender: Any?) {
+        TypographyPreferences.shared.resetFontSize(for: activeTypographyMode)
+    }
+
     // MARK: - Validation
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(increaseFontSize(_:)) {
+            return TypographyPreferences.shared.canIncreaseFontSize(for: activeTypographyMode)
+        }
+        if menuItem.action == #selector(decreaseFontSize(_:)) {
+            return TypographyPreferences.shared.canDecreaseFontSize(for: activeTypographyMode)
+        }
+        if menuItem.action == #selector(resetFontSize(_:)) {
+            return true
+        }
         if menuItem.action == #selector(exportPDF(_:)) || menuItem.action == #selector(exportHTML(_:)) {
             return document != nil && !isExporting && !isPreparingForDiskWrite && !isSwitchingMode
         }

@@ -16,8 +16,9 @@ struct SourceViewLayoutTests {
 
         root.frame = NSRect(x: 0, y: 0, width: 1100, height: 500)
         controller.viewDidLayout()
-        #expect(controller.editorTextContainerInset.width == 90)
-        #expect(1100 - 2 * controller.editorTextContainerInset.width == 920)
+        let contentWidth = 1100 - controller.editorLineNumberRulerThickness
+        #expect(controller.editorTextContainerInset.width == (contentWidth - 920) / 2)
+        #expect(contentWidth - 2 * controller.editorTextContainerInset.width == 920)
 
         #expect(controller.editorTextContainerInset.height == 0)
         #expect(controller.editorLineFragmentPadding == 0)

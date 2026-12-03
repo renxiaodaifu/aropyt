@@ -7,29 +7,32 @@ final class SettingsTabViewController: NSSplitViewController {
         case general = 0
         case shortcuts = 1
         case theme = 2
-        case syntax = 3
-        case image = 4
-        case about = 5
+        case typography = 3
+        case syntax = 4
+        case image = 5
+        case about = 6
 
         var title: String {
             switch self {
-            case .general:   return L10n.tr("settings.tabs.general", "General")
-            case .shortcuts: return L10n.tr("settings.tabs.shortcuts", "Shortcuts")
-            case .theme:     return L10n.tr("settings.tabs.theme", "Theme")
-            case .syntax:    return L10n.tr("settings.tabs.syntax", "Syntax Preferences")
-            case .image:     return L10n.tr("settings.tabs.image", "Images")
-            case .about:     return L10n.tr("settings.tabs.about", "About")
+            case .general:    return L10n.tr("settings.tabs.general", "General")
+            case .shortcuts:  return L10n.tr("settings.tabs.shortcuts", "Shortcuts")
+            case .theme:      return L10n.tr("settings.tabs.theme", "Theme")
+            case .typography: return L10n.tr("settings.tabs.typography", "Typography")
+            case .syntax:     return L10n.tr("settings.tabs.syntax", "Syntax Preferences")
+            case .image:      return L10n.tr("settings.tabs.image", "Images")
+            case .about:      return L10n.tr("settings.tabs.about", "About")
             }
         }
 
         var symbol: String {
             switch self {
-            case .general:   return "gearshape"
-            case .shortcuts: return "keyboard"
-            case .theme:     return "paintbrush"
-            case .syntax:    return "curlybraces"
-            case .image:     return "photo"
-            case .about:     return "info.circle"
+            case .general:    return "gearshape"
+            case .shortcuts:  return "keyboard"
+            case .theme:      return "paintbrush"
+            case .typography: return "textformat.size"
+            case .syntax:     return "curlybraces"
+            case .image:      return "photo"
+            case .about:      return "info.circle"
             }
         }
     }
@@ -89,12 +92,13 @@ final class SettingsTabViewController: NSSplitViewController {
         if let vc = tabControllers[tab] { return vc }
         let vc: NSViewController
         switch tab {
-        case .general:   vc = GeneralTabViewController()
-        case .shortcuts: vc = ShortcutsTabViewController()
-        case .theme:     vc = ThemeTabViewController()
-        case .syntax:    vc = SyntaxTabViewController()
-        case .image:     vc = ImageTabViewController()
-        case .about:     vc = AboutTabViewController()
+        case .general:    vc = GeneralTabViewController()
+        case .shortcuts:  vc = ShortcutsTabViewController()
+        case .theme:      vc = ThemeTabViewController()
+        case .typography: vc = TypographyTabViewController()
+        case .syntax:     vc = SyntaxTabViewController()
+        case .image:      vc = ImageTabViewController()
+        case .about:      vc = AboutTabViewController()
         }
         tabControllers[tab] = vc
         return vc

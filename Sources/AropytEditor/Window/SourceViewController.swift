@@ -101,18 +101,23 @@ final class SourceViewController: NSViewController, NSTextViewDelegate {
         tv.isAutomaticLinkDetectionEnabled = false
         tv.isAutomaticDataDetectionEnabled = false
         tv.usesFontPanel = false
-        tv.font = NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+        let baseFont = TypographyPreferences.shared.makeSourceBaseFont()
+        tv.font = baseFont
         tv.textColor = NSColor.textColor
         tv.backgroundColor = NSColor.textBackgroundColor
         tv.insertionPointColor = NSColor.textColor
         let paragraphStyle = Self.makeParagraphStyle()
         tv.defaultParagraphStyle = paragraphStyle
+        tv.typingAttributes[.font] = baseFont
         tv.typingAttributes[.paragraphStyle] = paragraphStyle
         tv.delegate = self
 
         scroll.documentView = tv
         let lineNumberRuler = SourceLineNumberRulerView(scrollView: scroll)
         lineNumberRuler.clientView = tv
+        lineNumberRuler.onThicknessChanged = { [weak self] in
+            self?.updateHorizontalTextInset()
+        }
         scroll.verticalRulerView = lineNumberRuler
         scroll.hasVerticalRuler = true
         scroll.rulersVisible = true
@@ -121,6 +126,33 @@ final class SourceViewController: NSViewController, NSTextViewDelegate {
         self.scrollView = scroll
         self.lineNumberRulerView = lineNumberRuler
         self.view = scroll
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(typographyPreferencesDidChange(_:)),
+            name: TypographyPreferences.didChangeNotification,
+            object: TypographyPreferences.shared
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func typographyPreferencesDidChange(_ notification: Notification) {
+        applyTypographyPreferences()
+    }
+
+    func applyTypographyPreferences() {
+        guard let tv = textView else { return }
+        let baseFont = TypographyPreferences.shared.makeSourceBaseFont()
+        tv.font = baseFont
+        tv.typingAttributes[.font] = baseFont
+        let current = tv.string
+        if !current.isEmpty {
+            startInitialHighlighting(for: current)
+        }
+        lineNumberRulerView?.needsDisplay = true
     }
 
     override func viewDidLayout() {
@@ -173,7 +205,14 @@ final class SourceViewController: NSViewController, NSTextViewDelegate {
 
     private func updateHorizontalTextInset() {
         guard let textView else { return }
-        let inset = Self.horizontalTextInset(for: view.bounds.width)
+        let effectiveWidth: CGFloat
+        if let scrollView, scrollView.contentView.bounds.width > 0 {
+            let insets = scrollView.contentView.contentInsets
+            effectiveWidth = max(0, scrollView.contentView.bounds.width - insets.left - insets.right)
+        } else {
+            effectiveWidth = view.bounds.width
+        }
+        let inset = Self.horizontalTextInset(for: effectiveWidth)
         guard textView.textContainerInset.width != inset else { return }
         textView.textContainerInset = NSSize(width: inset, height: 0)
     }
@@ -421,7 +460,7 @@ final class SourceViewController: NSViewController, NSTextViewDelegate {
         storage.removeAttribute(.link, range: range)
         storage.addAttribute(
             .font,
-            value: NSFont.monospacedSystemFont(ofSize: 14, weight: .regular),
+            value: TypographyPreferences.shared.makeSourceBaseFont(),
             range: range
         )
         storage.addAttribute(
@@ -627,6 +666,7 @@ private final class SourceLineNumberRulerView: NSRulerView {
 
     private var lineCount = 1
     private var boundsObserver: NSObjectProtocol?
+    var onThicknessChanged: (() -> Void)?
 
     init(scrollView: NSScrollView) {
         super.init(scrollView: scrollView, orientation: .verticalRuler)
@@ -665,6 +705,7 @@ private final class SourceLineNumberRulerView: NSRulerView {
             ruleThickness = newThickness
             needsDisplay = true
             enclosingScrollView?.tile()
+            onThicknessChanged?()
         } else {
             needsDisplay = true
         }

@@ -43,6 +43,13 @@ final class ThemeTabViewController: NSViewController {
         var symbol: String {
             language.symbol
         }
+
+        var iconText: String? {
+            switch self {
+            case .english: return "ABC"
+            case .system, .simplifiedChinese: return nil
+            }
+        }
     }
 
     override func loadView() {
@@ -93,6 +100,7 @@ final class ThemeTabViewController: NSViewController {
             let card = makeCard(
                 title: opt.title,
                 symbol: opt.symbol,
+                iconText: opt.iconText,
                 selected: opt.language == currentLanguage,
                 tag: opt.rawValue,
                 action: #selector(languageSelected(_:))
@@ -132,6 +140,7 @@ final class ThemeTabViewController: NSViewController {
 
     private func makeCard(title: String,
                           symbol: String,
+                          iconText: String? = nil,
                           selected: Bool,
                           tag: Int,
                           action: Selector) -> NSView {
@@ -144,12 +153,24 @@ final class ThemeTabViewController: NSViewController {
             : NSColor.separatorColor.cgColor
         card.translatesAutoresizingMaskIntoConstraints = false
 
-        let imgView = NSImageView()
-        imgView.image = NSImage(systemSymbolName: symbol,
-                                accessibilityDescription: title)
-        imgView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 28, weight: .light)
-        imgView.translatesAutoresizingMaskIntoConstraints = false
-        card.addSubview(imgView)
+        let iconView: NSView
+        if let iconText {
+            let iconLabel = NSTextField(labelWithString: iconText)
+            iconLabel.font = NSFont.systemFont(ofSize: 22, weight: .light)
+            iconLabel.alignment = .center
+            iconLabel.textColor = .labelColor
+            iconLabel.translatesAutoresizingMaskIntoConstraints = false
+            card.addSubview(iconLabel)
+            iconView = iconLabel
+        } else {
+            let imgView = NSImageView()
+            imgView.image = NSImage(systemSymbolName: symbol,
+                                    accessibilityDescription: title)
+            imgView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 28, weight: .light)
+            imgView.translatesAutoresizingMaskIntoConstraints = false
+            card.addSubview(imgView)
+            iconView = imgView
+        }
 
         let label = NSTextField(labelWithString: title)
         label.font = NSFont.systemFont(ofSize: 12, weight: .regular)
@@ -167,12 +188,12 @@ final class ThemeTabViewController: NSViewController {
         NSLayoutConstraint.activate([
             card.widthAnchor.constraint(equalToConstant: 132),
             card.heightAnchor.constraint(equalToConstant: 100),
-            imgView.centerXAnchor.constraint(equalTo: card.centerXAnchor),
-            imgView.centerYAnchor.constraint(equalTo: card.centerYAnchor, constant: -10),
+            iconView.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: card.centerYAnchor, constant: -10),
             label.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             label.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 8),
             label.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
-            label.topAnchor.constraint(equalTo: imgView.bottomAnchor, constant: 8),
+            label.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 8),
             btn.topAnchor.constraint(equalTo: card.topAnchor),
             btn.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             btn.trailingAnchor.constraint(equalTo: card.trailingAnchor),

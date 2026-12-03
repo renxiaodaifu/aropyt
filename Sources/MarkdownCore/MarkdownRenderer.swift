@@ -19,6 +19,7 @@ public struct PreviewRenderConfiguration: Sendable {
     public var mermaidResetText: String
     public var mermaidExportText: String
     public var mermaidPanText: String
+    public var typography: PreviewTypography
 
     public init(isLongDocument: Bool,
                 isExporting: Bool = false,
@@ -37,7 +38,8 @@ public struct PreviewRenderConfiguration: Sendable {
                 mermaidZoomInText: String = "Zoom in",
                 mermaidResetText: String = "Reset view",
                 mermaidExportText: String = "Export SVG",
-                mermaidPanText: String = "Drag to pan the diagram") {
+                mermaidPanText: String = "Drag to pan the diagram",
+                typography: PreviewTypography = PreviewTypography()) {
         self.isLongDocument = isLongDocument
         self.isExporting = isExporting
         self.generation = generation
@@ -56,6 +58,7 @@ public struct PreviewRenderConfiguration: Sendable {
         self.mermaidResetText = mermaidResetText
         self.mermaidExportText = mermaidExportText
         self.mermaidPanText = mermaidPanText
+        self.typography = typography
     }
 }
 
@@ -97,6 +100,7 @@ public enum MarkdownRenderer {
         let mermaidPanText = jsStringLiteral(configuration.mermaidPanText)
         let horizontalPadding = PreviewLayoutMetrics.horizontalPadding
         let maximumContentWidth = PreviewLayoutMetrics.maximumContentWidth
+        let typographyCSS = configuration.typography.stylesheet()
         return """
         <!DOCTYPE html>
         <html lang="en">
@@ -326,6 +330,9 @@ public enum MarkdownRenderer {
                     #preview-error { color: #ff7b72; }
                     .aropyt-mermaid-toolbar { background: rgba(110,118,129,0.14); }
                 }
+            </style>
+            <style id="aropyt-typography-style">
+                \(typographyCSS)
             </style>
             <script src="marked.umd.js"></script>
             <script src="highlight.min.js"></script>

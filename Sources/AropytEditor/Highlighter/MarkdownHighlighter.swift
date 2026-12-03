@@ -12,6 +12,7 @@ final class MarkdownHighlighter {
     }
 
     private let rules: [Rule]
+    private let cjkRegex: NSRegularExpression
 
     init() {
         // 颜色取自 Xcode dark theme，浅色模式下也能看
@@ -26,6 +27,8 @@ final class MarkdownHighlighter {
             return (try? NSRegularExpression(pattern: p, options: options))
                 ?? NSRegularExpression()
         }
+
+        cjkRegex = re("[\\u{2E80}-\\u{2EFF}\\u{2F00}-\\u{2FDF}\\u{3000}-\\u{303F}\\u{3400}-\\u{4DBF}\\u{4E00}-\\u{9FFF}\\u{F900}-\\u{FAFF}\\u{FE30}-\\u{FE4F}\\u{FF00}-\\u{FFEF}]+")
 
         rules = [
             // 标题 (# 到 ######)
@@ -79,24 +82,52 @@ final class MarkdownHighlighter {
         // cannot leave a stale clickable attribute behind.
         storage.removeAttribute(.link, range: range)
 
+        let typography = TypographyPreferences.shared
+
         for rule in rules {
             rule.regex.enumerateMatches(in: text, options: [], range: range) { match, _, _ in
                 guard let r = match?.range else { return }
                 storage.addAttribute(.foregroundColor, value: rule.color, range: r)
                 if rule.bold || rule.italic {
-                    let baseFont = NSFont.monospacedSystemFont(ofSize: 14, weight: rule.bold ? .bold : .regular)
-                    var traits: NSFontDescriptor.SymbolicTraits = []
-                    if rule.italic { traits.insert(.italic) }
-                    let descriptor = baseFont.fontDescriptor.withSymbolicTraits(traits)
-                    let font = NSFont(descriptor: descriptor, size: 14) ?? baseFont
+                    let font = typography.makeSourceBaseFont(bold: rule.bold, italic: rule.italic)
                     storage.addAttribute(.font, value: font, range: r)
                 }
             }
         }
 
+        if typography.usesDistinctSourceChineseSize {
+            applyChineseFontAttributes(to: storage, in: text, range: range, typography: typography)
+        }
+
         // 给 [text](url) 形式的链接加 .link 属性，让 NSTextView 原生支持 cmd+click。
         // 注意：这一步独立于上面的着色规则。
         applyLinkAttributes(to: storage, in: text, range: range)
+    }
+
+    private func applyChineseFontAttributes(
+        to storage: NSTextStorage,
+        in text: String,
+        range: NSRange,
+        typography: TypographyPreferences
+    ) {
+        cjkRegex.enumerateMatches(in: text, options: [], range: range) { match, _, _ in
+            guard let matchRange = match?.range, matchRange.length > 0 else { return }
+            var cursor = matchRange.location
+            let end = NSMaxRange(matchRange)
+            while cursor < end {
+                var effective = NSRange(location: 0, length: 0)
+                let existing = storage.attribute(.font, at: cursor, longestEffectiveRange: &effective, in: NSRange(location: cursor, length: end - cursor)) as? NSFont
+                let spanLength = max(1, min(end, NSMaxRange(effective)) - cursor)
+                let span = NSRange(location: cursor, length: spanLength)
+                let traits = existing?.fontDescriptor.symbolicTraits ?? []
+                let chineseFont = typography.makeSourceChineseFont(
+                    bold: traits.contains(.bold),
+                    italic: traits.contains(.italic)
+                )
+                storage.addAttribute(.font, value: chineseFont, range: span)
+                cursor += spanLength
+            }
+        }
     }
 
     /// Expands edits to paragraph boundaries. This covers line joins caused by

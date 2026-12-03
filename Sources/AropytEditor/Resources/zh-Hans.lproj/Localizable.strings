@@ -278,3 +278,16 @@
 "image.edit.delete" = "删除图片引用";
 "image.edit.failed" = "请选中图片后重试，宽度须为 1–10000 像素。";
 "image.edit.resize_handle" = "拖动调整图片显示尺寸";
+"settings.tabs.typography" = "排版";
+"settings.typography.title" = "排版";
+"settings.typography.font.title" = "字体";
+"settings.typography.size.title" = "字号";
+"settings.typography.mode.preview" = "预览模式";
+"settings.typography.mode.source" = "源码模式";
+"settings.typography.script.latin" = "英文";
+"settings.typography.script.chinese" = "中文";
+"settings.typography.size.shortcut_hint" = "可在编辑区使用 ⌘+ / ⌘- 调整当前模式字号（%d–%d），⌘0 恢复默认。";
+"settings.typography.reset" = "恢复默认";
+"menu.view.zoom_in" = "放大字号";
+"menu.view.zoom_out" = "缩小字号";
+"menu.view.zoom_reset" = "重置字号";

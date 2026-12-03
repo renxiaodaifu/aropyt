@@ -2,9 +2,12 @@ import AppKit
 
 /// About tab：展示应用信息和权限说明。
 final class AboutTabViewController: NSViewController {
+    private weak var permissionStack: NSStackView?
+    private var bodyLabels: [NSTextField] = []
 
     override func loadView() {
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 560, height: 420))
+        bodyLabels.removeAll()
 
         let stack = NSStackView()
         stack.orientation = .vertical
@@ -46,9 +49,12 @@ final class AboutTabViewController: NSViewController {
         permissionStack.spacing = 14
         permissionStack.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(permissionStack)
+        self.permissionStack = permissionStack
 
         for item in Self.permissionItems() {
-            permissionStack.addArrangedSubview(makePermissionRow(item))
+            let row = makePermissionRow(item)
+            permissionStack.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: permissionStack.widthAnchor).isActive = true
         }
 
         NSLayoutConstraint.activate([
@@ -69,11 +75,17 @@ final class AboutTabViewController: NSViewController {
         self.view = root
     }
 
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        guard let permissionStack else { return }
+        let availableTextWidth = max(120, permissionStack.bounds.width - 36)
+        for label in bodyLabels where abs(label.preferredMaxLayoutWidth - availableTextWidth) > 0.5 {
+            label.preferredMaxLayoutWidth = availableTextWidth
+        }
+    }
+
     private func makePermissionRow(_ item: PermissionItem) -> NSView {
-        let row = NSStackView()
-        row.orientation = .horizontal
-        row.alignment = .top
-        row.spacing = 12
+        let row = NSView()
         row.translatesAutoresizingMaskIntoConstraints = false
 
         let imageView = NSImageView()
@@ -81,31 +93,42 @@ final class AboutTabViewController: NSViewController {
         imageView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 20, weight: .regular)
         imageView.contentTintColor = .secondaryLabelColor
         imageView.translatesAutoresizingMaskIntoConstraints = false
-        row.addArrangedSubview(imageView)
-
-        let textStack = NSStackView()
-        textStack.orientation = .vertical
-        textStack.alignment = .leading
-        textStack.spacing = 3
-        textStack.translatesAutoresizingMaskIntoConstraints = false
-        row.addArrangedSubview(textStack)
+        row.addSubview(imageView)
 
         let titleLabel = NSTextField(labelWithString: item.title)
-        titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .regular)
+        titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
         titleLabel.textColor = .labelColor
-        textStack.addArrangedSubview(titleLabel)
+        titleLabel.lineBreakMode = .byWordWrapping
+        titleLabel.maximumNumberOfLines = 0
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(titleLabel)
 
         let bodyLabel = NSTextField(wrappingLabelWithString: item.body)
         bodyLabel.font = NSFont.systemFont(ofSize: 12, weight: .regular)
         bodyLabel.textColor = .secondaryLabelColor
+        bodyLabel.lineBreakMode = .byWordWrapping
         bodyLabel.maximumNumberOfLines = 0
-        textStack.addArrangedSubview(bodyLabel)
+        bodyLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        bodyLabel.setContentHuggingPriority(.required, for: .vertical)
+        bodyLabel.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(bodyLabel)
+        bodyLabels.append(bodyLabel)
 
         NSLayoutConstraint.activate([
-            row.widthAnchor.constraint(equalToConstant: 456),
+            imageView.leadingAnchor.constraint(equalTo: row.leadingAnchor),
+            imageView.topAnchor.constraint(equalTo: row.topAnchor, constant: 1),
             imageView.widthAnchor.constraint(equalToConstant: 24),
             imageView.heightAnchor.constraint(equalToConstant: 24),
-            textStack.widthAnchor.constraint(equalToConstant: 420),
+
+            titleLabel.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 12),
+            titleLabel.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+            titleLabel.topAnchor.constraint(equalTo: row.topAnchor),
+
+            bodyLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            bodyLabel.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+            bodyLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 3),
+            bodyLabel.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+            row.heightAnchor.constraint(greaterThanOrEqualToConstant: 26),
         ])
 
         return row

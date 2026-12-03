@@ -262,6 +262,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                     keyEquivalent: "")
         viewMenu.addItem(toggleMode)
         configurableMenuItems[.toggleMode] = toggleMode
+        viewMenu.addItem(.separator())
+        let zoomIn = NSMenuItem(title: L10n.tr("menu.view.zoom_in", "Increase Font Size"),
+                                action: #selector(MainViewController.increaseFontSize(_:)),
+                                keyEquivalent: "+")
+        zoomIn.keyEquivalentModifierMask = .command
+        viewMenu.addItem(zoomIn)
+        let zoomOut = NSMenuItem(title: L10n.tr("menu.view.zoom_out", "Decrease Font Size"),
+                                 action: #selector(MainViewController.decreaseFontSize(_:)),
+                                 keyEquivalent: "-")
+        zoomOut.keyEquivalentModifierMask = .command
+        viewMenu.addItem(zoomOut)
+        let zoomReset = NSMenuItem(title: L10n.tr("menu.view.zoom_reset", "Reset Font Size"),
+                                   action: #selector(MainViewController.resetFontSize(_:)),
+                                   keyEquivalent: "0")
+        zoomReset.keyEquivalentModifierMask = .command
+        viewMenu.addItem(zoomReset)
         viewMenuItem.submenu = viewMenu
 
         // Window menu

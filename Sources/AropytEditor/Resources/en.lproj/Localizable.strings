@@ -278,3 +278,16 @@
 "image.edit.delete" = "Remove Image Reference";
 "image.edit.failed" = "Select an image and try again. Width must be 1–10000 pixels.";
 "image.edit.resize_handle" = "Drag to resize image";
+"settings.tabs.typography" = "Typography";
+"settings.typography.title" = "Typography";
+"settings.typography.font.title" = "Font";
+"settings.typography.size.title" = "Font Size";
+"settings.typography.mode.preview" = "Preview";
+"settings.typography.mode.source" = "Source";
+"settings.typography.script.latin" = "English";
+"settings.typography.script.chinese" = "Chinese";
+"settings.typography.size.shortcut_hint" = "Use ⌘+ / ⌘- in the editor to adjust the active mode’s font size (%d–%d), and ⌘0 to reset.";
+"settings.typography.reset" = "Reset to Defaults";
+"menu.view.zoom_in" = "Increase Font Size";
+"menu.view.zoom_out" = "Decrease Font Size";
+"menu.view.zoom_reset" = "Reset Font Size";

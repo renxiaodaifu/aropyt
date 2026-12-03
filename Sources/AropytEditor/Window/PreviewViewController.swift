@@ -131,6 +131,12 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
                 name: SyntaxPreferences.didChangeNotification,
                 object: SyntaxPreferences.shared
             )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(typographyPreferencesDidChange(_:)),
+                name: TypographyPreferences.didChangeNotification,
+                object: TypographyPreferences.shared
+            )
         }
 
         if let pending = pendingMarkdown {
@@ -217,7 +223,8 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
             mermaidZoomInText: L10n.tr("preview.mermaid.zoom_in", "Zoom in"),
             mermaidResetText: L10n.tr("preview.mermaid.reset", "Reset view"),
             mermaidExportText: L10n.tr("preview.mermaid.export_svg", "Export SVG"),
-            mermaidPanText: L10n.tr("preview.mermaid.pan", "Drag to pan the diagram")
+            mermaidPanText: L10n.tr("preview.mermaid.pan", "Drag to pan the diagram"),
+            typography: TypographyPreferences.shared.previewTypography()
         )
         let html = MarkdownRenderer.htmlDocument(for: markdown, configuration: configuration)
         let baseURL = PreviewResourceSchemeHandler.baseURL
@@ -963,6 +970,34 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         navigationDidFinish = true
+        if !isExportRendering {
+            applyTypographyStyle()
+        }
+    }
+
+    @objc private func typographyPreferencesDidChange(_ notification: Notification) {
+        applyTypographyStyle()
+    }
+
+    func applyTypographyStyle() {
+        guard let webView, navigationDidFinish else { return }
+        let css = TypographyPreferences.shared.previewTypography().stylesheet()
+        guard let encoded = try? JSONEncoder().encode(css),
+              let literal = String(data: encoded, encoding: .utf8) else {
+            return
+        }
+        let script = """
+        (() => {
+            let style = document.getElementById('aropyt-typography-style');
+            if (!style) {
+                style = document.createElement('style');
+                style.id = 'aropyt-typography-style';
+                document.head.appendChild(style);
+            }
+            style.textContent = \(literal);
+        })();
+        """
+        webView.evaluateJavaScript(script, completionHandler: nil)
     }
 
     func webView(_ webView: WKWebView,
