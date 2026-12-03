@@ -169,11 +169,7 @@ final class AboutTabViewController: NSViewController {
                 "Version unavailable"
             )
         }
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        guard !build.isEmpty else {
-            return L10n.tr("settings.about.version", "Version %@", version)
-        }
-        return L10n.tr("settings.about.version_build", "Version %@ (%@)", version, build)
+        return L10n.tr("settings.about.version", "Version %@", version)
     }
 
     private static func permissionItems() -> [PermissionItem] {
