@@ -4,25 +4,67 @@ import AppKit
 /// 不追求完美，只是给源码模式一个可读的视觉效果。
 final class MarkdownHighlighter {
 
+    /// 克制的 GitHub / Typora 风格源码配色，按浅色 / 深色外观动态解析。
+    enum Palette {
+        static let heading = dynamicColor(
+            light: NSColor(srgbRed: 0.020, green: 0.314, blue: 0.682, alpha: 1.0), // #0550AE
+            dark:  NSColor(srgbRed: 0.475, green: 0.753, blue: 1.000, alpha: 1.0)  // #79C0FF
+        )
+        static let emphasis = NSColor.textColor
+        static let code = dynamicColor(
+            light: NSColor(srgbRed: 0.584, green: 0.220, blue: 0.000, alpha: 1.0), // #953800
+            dark:  NSColor(srgbRed: 0.886, green: 0.659, blue: 0.420, alpha: 1.0)  // #E2A86B
+        )
+        static let link = dynamicColor(
+            light: NSColor(srgbRed: 0.035, green: 0.412, blue: 0.855, alpha: 1.0), // #0969DA
+            dark:  NSColor(srgbRed: 0.345, green: 0.651, blue: 1.000, alpha: 1.0)  // #58A6FF
+        )
+        static let quote = dynamicColor(
+            light: NSColor(srgbRed: 0.341, green: 0.376, blue: 0.416, alpha: 1.0), // #57606A
+            dark:  NSColor(srgbRed: 0.545, green: 0.580, blue: 0.620, alpha: 1.0)  // #8B949E
+        )
+        static let list = dynamicColor(
+            light: NSColor(srgbRed: 0.290, green: 0.435, blue: 0.647, alpha: 1.0), // #4A6FA5
+            dark:  NSColor(srgbRed: 0.482, green: 0.620, blue: 0.769, alpha: 1.0)  // #7B9EC4
+        )
+        static let syntax = dynamicColor(
+            light: NSColor(srgbRed: 0.545, green: 0.580, blue: 0.620, alpha: 1.0), // #8B949E
+            dark:  NSColor(srgbRed: 0.431, green: 0.463, blue: 0.506, alpha: 1.0)  // #6E7681
+        )
+
+        private static func dynamicColor(light: NSColor, dark: NSColor) -> NSColor {
+            NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            }
+        }
+    }
+
     private struct Rule {
         let regex: NSRegularExpression
         let color: NSColor
         let bold: Bool
         let italic: Bool
+        let delimiterGroups: [Int]
+
+        init(
+            regex: NSRegularExpression,
+            color: NSColor,
+            bold: Bool,
+            italic: Bool,
+            delimiterGroups: [Int] = []
+        ) {
+            self.regex = regex
+            self.color = color
+            self.bold = bold
+            self.italic = italic
+            self.delimiterGroups = delimiterGroups
+        }
     }
 
     private let rules: [Rule]
     private let cjkRegex: NSRegularExpression
 
     init() {
-        // 颜色取自 Xcode dark theme，浅色模式下也能看
-        let headingColor   = NSColor.systemBlue
-        let emphasisColor  = NSColor.systemPurple
-        let codeColor      = NSColor.systemPink
-        let linkColor      = NSColor.systemTeal
-        let quoteColor     = NSColor.systemGray
-        let listColor      = NSColor.systemOrange
-
         func re(_ p: String, options: NSRegularExpression.Options = []) -> NSRegularExpression {
             return (try? NSRegularExpression(pattern: p, options: options))
                 ?? NSRegularExpression()
@@ -32,35 +74,35 @@ final class MarkdownHighlighter {
 
         rules = [
             // 标题 (# 到 ######)
-            Rule(regex: re("^#{1,6} .*$", options: [.anchorsMatchLines]),
-                 color: headingColor, bold: true, italic: false),
+            Rule(regex: re("^(#{1,6})( .*)$", options: [.anchorsMatchLines]),
+                 color: Palette.heading, bold: true, italic: false, delimiterGroups: [1]),
             // 引用块
-            Rule(regex: re("^>.*$", options: [.anchorsMatchLines]),
-                 color: quoteColor, bold: false, italic: true),
+            Rule(regex: re("^(>)(.*)$", options: [.anchorsMatchLines]),
+                 color: Palette.quote, bold: false, italic: true, delimiterGroups: [1]),
             // 列表项 - * + 或数字
             Rule(regex: re("^\\s*([-*+]|\\d+\\.)\\s", options: [.anchorsMatchLines]),
-                 color: listColor, bold: true, italic: false),
+                 color: Palette.list, bold: true, italic: false),
             // 代码块围栏 ```
             Rule(regex: re("^```.*$", options: [.anchorsMatchLines]),
-                 color: codeColor, bold: false, italic: false),
+                 color: Palette.syntax, bold: false, italic: false),
             // 行内代码 `xxx`
-            Rule(regex: re("`[^`\\n]+`"),
-                 color: codeColor, bold: false, italic: false),
+            Rule(regex: re("(`)([^`\\n]+)(`)"),
+                 color: Palette.code, bold: false, italic: false, delimiterGroups: [1, 3]),
             // 粗体 **xxx**
-            Rule(regex: re("\\*\\*[^*\\n]+\\*\\*"),
-                 color: emphasisColor, bold: true, italic: false),
+            Rule(regex: re("(\\*\\*)([^*\\n]+)(\\*\\*)"),
+                 color: Palette.emphasis, bold: true, italic: false, delimiterGroups: [1, 3]),
             // 斜体 *xxx* (避免和粗体冲突，简单处理)
-            Rule(regex: re("(?<!\\*)\\*[^*\\n]+\\*(?!\\*)"),
-                 color: emphasisColor, bold: false, italic: true),
+            Rule(regex: re("(?<!\\*)(\\*)([^*\\n]+)(\\*)(?!\\*)"),
+                 color: Palette.emphasis, bold: false, italic: true, delimiterGroups: [1, 3]),
             // 链接 [text](url)
-            Rule(regex: re("\\[[^\\]\\n]+\\]\\([^)\\n]+\\)"),
-                 color: linkColor, bold: false, italic: false),
+            Rule(regex: re("(\\[)([^\\]\\n]+)(\\]\\([^)\\n]+\\))"),
+                 color: Palette.link, bold: false, italic: false, delimiterGroups: [1, 3]),
             // 图片 ![alt](url)
-            Rule(regex: re("!\\[[^\\]\\n]*\\]\\([^)\\n]+\\)"),
-                 color: linkColor, bold: false, italic: false),
+            Rule(regex: re("(!\\[)([^\\]\\n]*)(\\]\\([^)\\n]+\\))"),
+                 color: Palette.link, bold: false, italic: false, delimiterGroups: [1, 3]),
             // 删除线 ~~xxx~~
-            Rule(regex: re("~~[^~\\n]+~~"),
-                 color: quoteColor, bold: false, italic: false),
+            Rule(regex: re("(~~)([^~\\n]+)(~~)"),
+                 color: Palette.quote, bold: false, italic: false, delimiterGroups: [1, 3]),
         ]
     }
 
@@ -86,11 +128,18 @@ final class MarkdownHighlighter {
 
         for rule in rules {
             rule.regex.enumerateMatches(in: text, options: [], range: range) { match, _, _ in
-                guard let r = match?.range else { return }
+                guard let match else { return }
+                let r = match.range
                 storage.addAttribute(.foregroundColor, value: rule.color, range: r)
                 if rule.bold || rule.italic {
                     let font = typography.makeSourceBaseFont(bold: rule.bold, italic: rule.italic)
                     storage.addAttribute(.font, value: font, range: r)
+                }
+                for groupIndex in rule.delimiterGroups where groupIndex < match.numberOfRanges {
+                    let delimiterRange = match.range(at: groupIndex)
+                    if delimiterRange.location != NSNotFound, delimiterRange.length > 0 {
+                        storage.addAttribute(.foregroundColor, value: Palette.syntax, range: delimiterRange)
+                    }
                 }
             }
         }

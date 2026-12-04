@@ -16,9 +16,60 @@ struct MarkdownHighlighterTests {
         highlighter.apply(to: storage, range: headingRange)
         highlighter.apply(to: storage, range: linkRange)
 
-        #expect(storage.attribute(.foregroundColor, at: headingRange.location, effectiveRange: nil) as? NSColor == NSColor.systemBlue)
+        #expect(storage.attribute(.foregroundColor, at: headingRange.location, effectiveRange: nil) as? NSColor == MarkdownHighlighter.Palette.heading)
+        #expect(storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == MarkdownHighlighter.Palette.syntax)
         #expect(storage.attribute(.link, at: linkRange.location, effectiveRange: nil) != nil)
         #expect(storage.attribute(.backgroundColor, at: sentinelRange.location, effectiveRange: nil) as? NSColor == NSColor.systemRed)
+    }
+
+    @Test @MainActor func emphasisUsesBodyTextColorAndMutesMarkdownDelimiters() {
+        let text = "plain **bold** and *italic* and `code`\n"
+        let nsText = text as NSString
+        let storage = NSTextStorage(string: text)
+
+        MarkdownHighlighter().apply(to: storage)
+
+        let boldWord = nsText.range(of: "bold")
+        let boldMarker = nsText.range(of: "**")
+        let italicWord = nsText.range(of: "italic")
+        let codeWord = nsText.range(of: "code")
+        let codeMarker = nsText.range(of: "`")
+
+        #expect(storage.attribute(.foregroundColor, at: boldWord.location, effectiveRange: nil) as? NSColor == NSColor.textColor)
+        #expect(storage.attribute(.foregroundColor, at: boldMarker.location, effectiveRange: nil) as? NSColor == MarkdownHighlighter.Palette.syntax)
+        #expect(storage.attribute(.foregroundColor, at: italicWord.location, effectiveRange: nil) as? NSColor == NSColor.textColor)
+        #expect(storage.attribute(.foregroundColor, at: codeWord.location, effectiveRange: nil) as? NSColor == MarkdownHighlighter.Palette.code)
+        #expect(storage.attribute(.foregroundColor, at: codeMarker.location, effectiveRange: nil) as? NSColor == MarkdownHighlighter.Palette.syntax)
+
+        let boldFont = storage.attribute(.font, at: boldWord.location, effectiveRange: nil) as? NSFont
+        let italicFont = storage.attribute(.font, at: italicWord.location, effectiveRange: nil) as? NSFont
+        #expect(boldFont?.fontDescriptor.symbolicTraits.contains(.bold) == true)
+        #expect(italicFont?.fontDescriptor.symbolicTraits.contains(.italic) == true)
+    }
+
+    @Test @MainActor func paletteResolvesDistinctColorsForLightAndDarkAppearances() {
+        let light = NSAppearance(named: .aqua)!
+        let dark = NSAppearance(named: .darkAqua)!
+
+        func resolve(_ color: NSColor, in appearance: NSAppearance) -> NSColor {
+            var resolved = color
+            appearance.performAsCurrentDrawingAppearance {
+                resolved = color.usingColorSpace(.sRGB) ?? color
+            }
+            return resolved
+        }
+
+        let dynamicColors = [
+            MarkdownHighlighter.Palette.heading,
+            MarkdownHighlighter.Palette.code,
+            MarkdownHighlighter.Palette.link,
+            MarkdownHighlighter.Palette.quote,
+            MarkdownHighlighter.Palette.list,
+            MarkdownHighlighter.Palette.syntax,
+        ]
+        for color in dynamicColors {
+            #expect(resolve(color, in: light) != resolve(color, in: dark))
+        }
     }
 
     @Test func rangeExpansionHandlesMultilinePasteAndDeletedNewline() {
