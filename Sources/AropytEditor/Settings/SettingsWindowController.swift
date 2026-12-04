@@ -33,6 +33,13 @@ final class SettingsWindowController: NSWindowController {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    func showWindow(tab: SettingsTabViewController.Tab) {
+        if let tabVC = window?.contentViewController as? SettingsTabViewController {
+            tabVC.selectTab(tab)
+        }
+        showWindow()
+    }
+
     func showWindow() {
         // 确保窗口尺寸正确（单例首次创建后可能被缓存为旧尺寸）
         if let w = window {

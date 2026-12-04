@@ -36,6 +36,7 @@
 "menu.window" = "Window";
 "menu.window.minimize" = "Minimize";
 "menu.window.zoom" = "Zoom";
+"menu.about_menu" = "About";
 
 "find.placeholder" = "Find in document";
 "find.replace_placeholder" = "Replace with";

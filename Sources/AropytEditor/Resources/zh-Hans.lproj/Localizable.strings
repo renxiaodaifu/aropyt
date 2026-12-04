@@ -36,6 +36,7 @@
 "menu.window" = "窗口";
 "menu.window.minimize" = "最小化";
 "menu.window.zoom" = "缩放";
+"menu.about_menu" = "关于";
 
 "find.placeholder" = "在文档中查找";
 "find.replace_placeholder" = "替换为";

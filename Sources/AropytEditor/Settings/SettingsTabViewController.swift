@@ -3,7 +3,7 @@ import AppKit
 /// 左右布局的设置界面：左侧 sidebar 列表，右侧 tab 内容。
 final class SettingsTabViewController: NSSplitViewController {
 
-    private enum Tab: Int, CaseIterable {
+    enum Tab: Int, CaseIterable {
         case general = 0
         case shortcuts = 1
         case theme = 2
@@ -39,7 +39,7 @@ final class SettingsTabViewController: NSSplitViewController {
 
     private var sidebarVC: SidebarListViewController!
     private var contentContainerVC: ContentContainerViewController!
-    private var currentTab: Tab = .general
+    private(set) var currentTab: Tab = .general
     private var tabControllers: [Tab: NSViewController] = [:]
 
     override func viewDidLoad() {
@@ -68,8 +68,8 @@ final class SettingsTabViewController: NSSplitViewController {
         contentItem.minimumThickness = 400
         addSplitViewItem(contentItem)
 
-        switchTo(.general)
-        sidebar.selectRow(0)
+        switchTo(currentTab)
+        sidebar.selectRow(currentTab.rawValue)
 
         NotificationCenter.default.addObserver(
             self,
@@ -81,6 +81,13 @@ final class SettingsTabViewController: NSSplitViewController {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    func selectTab(_ tab: Tab) {
+        currentTab = tab
+        guard isViewLoaded else { return }
+        switchTo(tab)
+        sidebarVC.selectRow(tab.rawValue)
     }
 
     private func switchTo(_ tab: Tab) {

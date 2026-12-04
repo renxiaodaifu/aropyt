@@ -84,7 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Menu
 
-    private func installMenuBar() {
+    func installMenuBar() {
         configurableMenuItems.removeAll()
         let mainMenu = NSMenu()
 
@@ -293,12 +293,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         windowMenuItem.submenu = windowMenu
         NSApp.windowsMenu = windowMenu
 
+        // About menu
+        let aboutMenuItem = NSMenuItem()
+        mainMenu.addItem(aboutMenuItem)
+        let aboutMenu = NSMenu(title: L10n.tr("menu.about_menu", "About"))
+        let aboutSettingsItem = NSMenuItem(
+            title: L10n.tr("menu.about", "About AropytEditor"),
+            action: #selector(openAbout(_:)),
+            keyEquivalent: ""
+        )
+        aboutSettingsItem.target = self
+        aboutMenu.addItem(aboutSettingsItem)
+        aboutMenuItem.submenu = aboutMenu
+
         NSApp.mainMenu = mainMenu
         applyConfiguredShortcuts()
     }
 
     @objc private func openSettings(_ sender: Any?) {
         SettingsWindowController.shared.showWindow()
+    }
+
+    @objc func openAbout(_ sender: Any?) {
+        SettingsWindowController.shared.showWindow(tab: .about)
     }
 
     func menuDidUpdate(_ menu: NSMenu) {
