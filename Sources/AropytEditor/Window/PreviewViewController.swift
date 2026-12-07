@@ -714,7 +714,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
     }
 
     private func applyPendingViewportSourceOffsetIfPossible() {
-        guard isReady, let webView, let offset = pendingViewportSourceOffset else { return }
+        guard isReady, navigationDidFinish, let webView, let offset = pendingViewportSourceOffset else { return }
         webView.evaluateJavaScript(
             "window.aropytScrollToSourceOffset && window.aropytScrollToSourceOffset(\(offset))"
         ) { [weak self] _, error in
@@ -973,6 +973,7 @@ final class PreviewViewController: NSViewController, WKNavigationDelegate, WKScr
         if !isExportRendering {
             applyTypographyStyle()
         }
+        applyPendingViewportSourceOffsetIfPossible()
     }
 
     @objc private func typographyPreferencesDidChange(_ notification: Notification) {

@@ -396,8 +396,11 @@ final class SourceViewController: NSViewController, NSTextViewDelegate {
 
         let offset = min(max(0, requestedOffset), storage.length - 1)
         let characterRange = NSRange(location: offset, length: 1)
-        layoutManager.ensureGlyphs(forCharacterRange: characterRange)
-        layoutManager.ensureLayout(forCharacterRange: characterRange)
+        let layoutRange = usesProgressiveHighlighting
+            ? characterRange
+            : NSRange(location: 0, length: offset + 1)
+        layoutManager.ensureGlyphs(forCharacterRange: layoutRange)
+        layoutManager.ensureLayout(forCharacterRange: layoutRange)
         let glyphRange = layoutManager.glyphRange(
             forCharacterRange: characterRange,
             actualCharacterRange: nil

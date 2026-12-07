@@ -206,6 +206,47 @@ struct PreviewIntegrationTests {
         #expect(document.text == markdown)
     }
 
+    @Test func reloadDocumentPreservesMappedPreviewViewport() async throws {
+        _ = NSApplication.shared
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("aropyt-preview-reload-\(UUID().uuidString).md")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        let original = (0..<220)
+            .map { index in "## Preview Section \(index)\nParagraph text for section \(index).\n\n" }
+            .joined()
+        try original.write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let document = MarkdownDocument()
+        document.fileURL = fileURL
+        document.fileType = "net.daringfireball.markdown"
+        document.text = original
+
+        let main = MainViewController()
+        main.document = document
+        _ = main.view
+        main.reloadFromDocument()
+        let preview = try #require(
+            main.children.compactMap { $0 as? PreviewViewController }.first
+        )
+        try await waitUntilReady(preview, timeout: .seconds(10))
+
+        let originalAnchor = (original as NSString).range(of: "## Preview Section 120").location
+        preview.scrollToSourceOffset(originalAnchor)
+        try await waitForViewport(preview, near: originalAnchor, tolerance: 180)
+
+        let prepended = "# Added Above\n" + String(repeating: "Prepended paragraph.\n\n", count: 12)
+        let updated = prepended + original
+        try updated.write(to: fileURL, atomically: true, encoding: .utf8)
+
+        main.reloadDocument(nil)
+        try await waitForCondition(timeout: .seconds(10)) { document.text == updated }
+        try await waitUntilReady(preview, timeout: .seconds(10))
+
+        let expectedAnchor = (updated as NSString).range(of: "## Preview Section 120").location
+        try await waitForViewport(preview, near: expectedAnchor, tolerance: 180)
+    }
+
     @Test func previewRoundTripPreservesDollarMathFromMetadata() async throws {
         _ = NSApplication.shared
         let preferences = SyntaxPreferences.shared
@@ -1102,14 +1143,18 @@ struct PreviewIntegrationTests {
                                  tolerance: Int) async throws {
         let clock = ContinuousClock()
         let started = clock.now
+        var lastOffset: Int?
         while started.duration(to: clock.now) < .seconds(5) {
             let offset = await withCheckedContinuation { continuation in
                 preview.viewportSourceOffset { continuation.resume(returning: $0) }
             }
+            lastOffset = offset
             if let offset, abs(offset - expectedOffset) <= tolerance { return }
             try await Task.sleep(for: .milliseconds(30))
         }
-        throw IntegrationError.timeout("preview viewport near \(expectedOffset)")
+        throw IntegrationError.timeout(
+            "preview viewport near \(expectedOffset); last offset \(String(describing: lastOffset))"
+        )
     }
 
     private func waitForSourceViewport(_ source: SourceViewController,

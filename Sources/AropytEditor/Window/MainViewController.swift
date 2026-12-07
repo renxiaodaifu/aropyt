@@ -644,40 +644,96 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
     }
 
     private func restoreAfterExternalReload(allowDiscardEdits: Bool = false) {
+        let capturedMode = mode
+        let capturedSelection = capturedMode == .source ? sourceVC.editorSelectedRange : nil
         let restore: (Int?) -> Void = { [weak self] offset in
             guard let self, let document = self.document else { return }
             if !allowDiscardEdits, document.isDocumentEdited || self.hasUnflushedPreviewEdits {
                 self.handleExternalChange()
                 return
             }
+            let previousText = document.text
             do {
+                self.isReloadingDocument = true
+                defer { self.isReloadingDocument = false }
                 try document.acceptDiskVersion()
                 self.reloadFromDocument(forcePreviewReload: true)
-                if let offset {
-                    if self.mode == .source { self.sourceVC.scrollToSourceOffset(offset) }
-                    else { self.previewVC?.scrollToSourceOffset(offset) }
-                }
+                self.restoreViewportPosition(
+                    from: previousText,
+                    to: document.text,
+                    viewportOffset: offset,
+                    sourceSelection: self.mode == capturedMode ? capturedSelection : nil
+                )
             } catch { self.presentReloadError(error) }
         }
-        if mode == .source { restore(sourceVC.viewportSourceOffset()) }
-        else { previewVC?.viewportSourceOffset(completion: restore) }
+        if capturedMode == .source {
+            restore(sourceVC.viewportSourceOffset())
+        } else if let previewVC {
+            previewVC.viewportSourceOffset(completion: restore)
+        } else {
+            restore(nil)
+        }
     }
 
     @IBAction func reloadDocument(_ sender: Any?) {
-        guard !isPreparingForDiskWrite, !isSwitchingMode, let document else { return }
+        guard !isReloadingDocument, !isPreparingForDiskWrite, !isSwitchingMode, let document else { return }
         guard !hasUnflushedPreviewEdits, !document.isDocumentEdited else {
             presentReloadError(MarkdownDocument.ReloadFromDiskError.unsavedChanges)
             return
         }
 
-        do {
-            isReloadingDocument = true
-            defer { isReloadingDocument = false }
-            try document.reloadFromDisk()
-            AutoSaveManager.shared.markSaved(document)
-            reloadFromDocument(forcePreviewReload: true)
-        } catch {
-            presentReloadError(error)
+        let capturedMode = mode
+        let capturedSelection = capturedMode == .source ? sourceVC.editorSelectedRange : nil
+        let performReload: (Int?) -> Void = { [weak self] offset in
+            guard let self else { return }
+            defer { self.isReloadingDocument = false }
+            guard let document = self.document else { return }
+            guard !self.hasUnflushedPreviewEdits, !document.isDocumentEdited else {
+                self.presentReloadError(MarkdownDocument.ReloadFromDiskError.unsavedChanges)
+                return
+            }
+            let previousText = document.text
+            do {
+                try document.reloadFromDisk()
+                AutoSaveManager.shared.markSaved(document)
+                self.reloadFromDocument(forcePreviewReload: true)
+                self.restoreViewportPosition(
+                    from: previousText,
+                    to: document.text,
+                    viewportOffset: offset,
+                    sourceSelection: self.mode == capturedMode ? capturedSelection : nil
+                )
+            } catch {
+                self.presentReloadError(error)
+            }
+        }
+
+        isReloadingDocument = true
+        if capturedMode == .source {
+            performReload(sourceVC.viewportSourceOffset())
+        } else if let previewVC {
+            previewVC.viewportSourceOffset(completion: performReload)
+        } else {
+            performReload(nil)
+        }
+    }
+
+    private func restoreViewportPosition(
+        from previousText: String,
+        to updatedText: String,
+        viewportOffset: Int?,
+        sourceSelection: NSRange?
+    ) {
+        let mapper = SourceOffsetMapper(from: previousText, to: updatedText)
+        if mode == .source {
+            if let sourceSelection {
+                sourceVC.setEditorSelectedRange(mapper.mapRange(sourceSelection))
+            }
+            if let viewportOffset {
+                sourceVC.scrollToSourceOffset(mapper.mapOffset(viewportOffset))
+            }
+        } else if let viewportOffset {
+            previewVC?.scrollToSourceOffset(mapper.mapOffset(viewportOffset))
         }
     }
 
@@ -885,7 +941,7 @@ final class MainViewController: NSViewController, NSMenuItemValidation {
             return !isPreparingForDiskWrite
         }
         if menuItem.action == #selector(reloadDocument(_:)) {
-            return document?.fileURL != nil && !isPreparingForDiskWrite && !isSwitchingMode
+            return document?.fileURL != nil && !isReloadingDocument && !isPreparingForDiskWrite && !isSwitchingMode
         }
         if menuItem.action == #selector(findNext(_:))
             || menuItem.action == #selector(findPrevious(_:)) {

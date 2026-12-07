@@ -1338,27 +1338,47 @@ public enum MarkdownRenderer {
                         return Math.round(range.start + (range.end - range.start) * fraction);
                     };
 
+                    var pendingScrollToken = 0;
+
                     window.aropytScrollToSourceOffset = function(requestedOffset) {
                         var anchors = viewportAnchorElements();
                         if (anchors.length === 0) return false;
                         var offset = Math.max(0, Math.min(raw.length, Number(requestedOffset) || 0));
-                        var candidate = anchors[0];
-                        var range = sourceRangeForElement(candidate);
+                        var token = ++pendingScrollToken;
 
-                        for (var i = 0; i < anchors.length; i++) {
-                            var nextRange = sourceRangeForElement(anchors[i]);
-                            candidate = anchors[i];
-                            range = nextRange;
-                            if (offset <= nextRange.end) break;
+                        function applyScroll() {
+                            if (token !== pendingScrollToken) return false;
+                            var currentAnchors = viewportAnchorElements();
+                            if (currentAnchors.length === 0) return false;
+                            var candidate = currentAnchors[0];
+                            var range = sourceRangeForElement(candidate);
+
+                            for (var i = 0; i < currentAnchors.length; i++) {
+                                var nextRange = sourceRangeForElement(currentAnchors[i]);
+                                candidate = currentAnchors[i];
+                                range = nextRange;
+                                if (offset <= nextRange.end) break;
+                            }
+
+                            var rect = candidate.getBoundingClientRect();
+                            var fraction = range.end > range.start
+                                ? Math.max(0, Math.min(1, (offset - range.start) / (range.end - range.start)))
+                                : 0;
+                            var documentY = window.scrollY + rect.top + rect.height * fraction;
+                            var maximumY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                            var targetY = Math.max(0, Math.min(maximumY, documentY - viewportReferenceY()));
+                            window.scrollTo(0, targetY);
+                            return true;
                         }
 
-                        var rect = candidate.getBoundingClientRect();
-                        var fraction = range.end > range.start
-                            ? Math.max(0, Math.min(1, (offset - range.start) / (range.end - range.start)))
-                            : 0;
-                        var documentY = window.scrollY + rect.top + rect.height * fraction;
-                        var maximumY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-                        window.scrollTo(0, Math.max(0, Math.min(maximumY, documentY - viewportReferenceY())));
+                        applyScroll();
+                        if (offset > 0) {
+                            setTimeout(function() {
+                                if (token === pendingScrollToken && window.scrollY === 0) {
+                                    applyScroll();
+                                }
+                            }, 30);
+                        }
                         return true;
                     };
 
